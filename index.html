@@ -33,6 +33,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .vd.up{background:var(--ub)}.vd.down{background:var(--db)}.vd.flat{background:var(--fb)}
 .vd .k,.k{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
 .vd .big{font-size:clamp(1.8rem,7vw,2.6rem);font-weight:800;line-height:1.1}
+#al.up,#al.down{border-width:3px}
+#al.up{border-color:var(--up)}#al.down{border-color:var(--down)}
 .d{color:var(--mu)}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--fl)}
 .cw{display:flex;flex-direction:column;gap:8px}
 .lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:6px 0}
@@ -64,14 +66,15 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div id="bn" hidden></div>
 <div class="wrap">
 <header><h1>Deteksi Tren</h1>
-<p class="sub">Arah selalu BUY atau SELL, dihitung dari sinyal berbobot: rata-rata bergerak, ADX, SAR, regresi, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG/sweep, struktur SMC, indikator tren global, dan Chandelier Exit (LeBeau) yang dihitung dari bar berjalan supaya cepat bereaksi. Panel Chandelier menunjukkan kalau BUY sekarang atau SELL sekarang, di mana tutup posisi, dan membaca posisi yang sedang kamu buka.</p></header>
+<p class="sub">Arah selalu BUY atau SELL dari sinyal berbobot (MA, ADX, SAR, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG, SMC, tren global, Chandelier Exit). Di paling atas ada Alarm Detik Ini: bunyi, getar, dan suara saat momentum naik atau turun sedang kuat.</p></header>
 <div class="grid">
 <section class="p" aria-label="Input data">
-<div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
+<div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, real-time)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
 <div><label for="sym">Pasangan (EUR/USD atau BTCUSDT)</label><input id="sym" value="EUR/USD" maxlength="14" autocapitalize="characters"></div>
 <div class="row"><div><label for="tf">Timeframe</label><select id="tf"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
 <div><label for="nb">Jumlah bar</label><input id="nb" type="number" min="30" max="500" value="150"></div></div>
 <div><label for="md">Mode sinyal</label><select id="md"><option value="n">Normal (lebih aman)</option><option value="c">Cepat (M1 dan M5, lebih sering sinyal)</option></select></div>
+<div><label for="sn">Sensitivitas alarm</label><select id="sn"><option value="4">Tinggi (alarm lebih sering)</option><option value="5" selected>Sedang</option><option value="7">Rendah (hanya yang sangat kuat)</option></select></div>
 <div class="row"><div><label for="cp">Chandelier periode</label><input id="cp" type="number" min="3" max="100" value="22"></div><div><label for="cm">Chandelier pengali ATR</label><input id="cm" type="number" min="0.5" max="10" step="0.1" value="3"></div></div>
 <div><label for="pos">Posisi yang sedang terbuka</label><select id="pos"><option value="n">Tidak ada</option><option value="b">BUY</option><option value="s">SELL</option></select></div>
 <div class="row"><div><label for="pe">Harga entry</label><input id="pe" type="number" step="any" placeholder="1.08825"></div><div><label for="pl">Total lot</label><input id="pl" type="number" step="any" min="0" placeholder="1"></div></div>
@@ -80,7 +83,9 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div id="lvb" hidden>
 <button class="pr" id="fe">Ambil harga langsung</button>
 <label class="ck"><input type="checkbox" id="au"> Segarkan otomatis</label>
-<div><label for="iv">Interval segarkan</label><select id="iv"><option value="5">5 detik (Binance saja)</option><option value="15">15 detik</option><option value="30">30 detik</option><option value="60" selected>1 menit</option></select></div>
+<label class="ck"><input type="checkbox" id="vo" checked> Suara ucapan (Beli/Jual sekarang)</label>
+<div><label for="iv">Interval segarkan</label><select id="iv"><option value="10">10 detik</option><option value="15" selected>15 detik</option><option value="30">30 detik</option><option value="60">1 menit</option></select>
+<p class="hint" style="margin-top:6px">Binance memakai aliran langsung (update tiap detik), interval ini tidak dipakai. Twelve Data gratis dibatasi sekitar 8 permintaan per menit, jadi 10 detik bisa kena batas.</p></div>
 <button id="nt">Aktifkan notifikasi + suara</button>
 <button id="pm">Atur izin konektor</button></div>
 <p class="hint" id="st">Pilih sumber data. Mode manual tidak butuh internet.</p>
@@ -92,6 +97,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <p class="err" id="er"></p>
 </section>
 <div class="res">
+<section class="vd flat" id="al"></section>
 <section class="vd flat" id="vd"></section>
 <section class="p"><h2>Chandelier Exit: masuk dan tutup posisi</h2><div class="cw" id="ce"></div></section>
 <section class="p"><h2>Grafik candlestick</h2><div class="ch" id="ch"></div>
@@ -101,12 +107,13 @@ svg text{fill:var(--mu);font-size:10.5px}
 <section class="p"><h2>Rincian sinyal</h2><div id="sg"></div></section>
 <section class="p"><h2>Log notifikasi</h2><div class="lgl" id="lg"><span class="d">Belum ada notifikasi.</span></div></section>
 </div></div>
-<p class="note">Semua sinyal dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Karena hasil selalu BUY atau SELL, perhatikan label kekuatannya: kalau LEMAH atau sideways, pakai lot kecil atau lewati. Chandelier Exit adalah trailing stop berbasis volatilitas (LeBeau), bukan prediksi harga. Perhitungan dolar adalah perkiraan, akurat untuk pair berkuotasi USD seperti EUR/USD. Level SL dan TP adalah hitungan mekanis dari zona, swing, dan ATR, bukan jaminan. Tidak ada pola yang pasti berhasil. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu pasang stop loss dan sesuaikan dengan manajemen risikomu.</p>
+<p class="note">Alarm Detik Ini mendeteksi momentum yang sedang terjadi, bukan meramal harga. Setelah lonjakan, harga sering berbalik, jadi alarm bisa terlambat atau palsu, terutama saat berita. Semua sinyal dihitung dari harga yang sudah terjadi dan bisa palsu di pasar sideways. Chandelier Exit adalah trailing stop berbasis volatilitas (LeBeau), bukan prediksi harga. Perhitungan dolar adalah perkiraan, akurat untuk pair berkuotasi USD seperti EUR/USD. Level SL dan TP adalah hitungan mekanis, bukan jaminan. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu pasang stop loss dan sesuaikan dengan manajemen risikomu.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const BASE_TITLE=document.title;
 const TF={M1:["1m","1min"],M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
-let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,lastP=null,lastS=[],lastCE=null,lastPC=false,timer=null,busy=false,logs=[],bnT=null,ac=null;
+let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,lastP=null,lastS=[],lastCE=null,lastPC=false,lastAl=null,ticks=[],ws=null,wsT=null,timer=null,busy=false,logs=[],bnT=null,ttT=null,ac=null;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function parse(t){const r=[];let pc=null;for(const ln of t.split(/\r?\n/)){const n=ln.split(/[\s,;]+/).filter(x=>/^-?\d+(\.\d+)?$/.test(x)).map(Number);if(!n.length)continue;let o,h,l,c;
@@ -394,12 +401,31 @@ else if(as>=8){lv=plan(sc>0?"BUY":"SELL",last,atr,XP);planOnly=true}
 const isFx=$("src").value!=="bin",ctr=isFx?1e5:1,pipS=isFx?(last>20?.01:.0001):1,unit=isFx?"pips":"poin";
 const eqv=+$("eq").value||0,rkv=+$("rk").value||0;
 const fm=v=>(v<0?"-":"+")+"$"+Math.abs(v).toFixed(2);
-const card=(sd,v)=>{const k=sd==="BUY"?1:-1,cs=k>0?CE.ls[L]:CE.ss[L],okCE=k>0?cs<last:cs>last,
+const calc=(sd2,v)=>{const k=sd2==="BUY"?1:-1,cs=k>0?CE.ls[L]:CE.ss[L],okCE=k>0?cs<last:cs>last,
 eff=okCE?(k>0?Math.max(v.sl,cs):Math.min(v.sl,cs)):v.sl,dist=Math.abs(last-eff),dl=Math.max(dist,.5*atr),
-lot=eqv>0&&rkv>0?eqv*rkv/100/(dl*ctr):0,fav=cdr===k,rr=Math.abs(v.tp1-last)/Math.max(dist,1e-9);
-return'<div><span class="k">Kalau '+sd+' sekarang'+(sd===act?" · searah sinyal":" · lawan sinyal")+(fav?"":" · melawan Chandelier")+'</span><div class="lvs"><div><small>ENTRY</small><b>'+F(last)+'</b></div><div><small>TUTUP DI (STOP)</small><b class="down">'+F(eff)+'</b></div><div><small>CHANDELIER</small><b>'+(okCE?F(cs):"-")+'</b></div><div><small>TP1 · 1:'+rr.toFixed(1)+'</small><b class="up">'+F(v.tp1)+'</b></div><div><small>TP2</small><b class="up">'+F(v.tp2)+'</b></div></div><span class="d">Jarak stop '+(dist/pipS).toFixed(1)+' '+unit+'. '+(okCE?"Stop dipilih yang paling dekat antara stop struktur dan garis Chandelier. ":"Garis Chandelier "+(k>0?"long":"short")+" belum valid di sisi ini, pakai stop struktur. ")+(lot?"Lot maksimal sesuai risiko "+rkv+"%: <b>"+lot.toFixed(2)+"</b>.":"Isi ekuitas untuk hitung lot maksimal.")+(fav?"":" Melawan arah Chandelier, risiko lebih tinggi.")+'</span></div>'};
+lot=eqv>0&&rkv>0?eqv*rkv/100/(dl*ctr):0;return{k,cs,okCE,eff,dist,lot,fav:cdr===k,rr:Math.abs(v.tp1-last)/Math.max(dist,1e-9)}};
+const card=(sd2,v)=>{const {k,cs,okCE,eff,dist,lot,fav,rr}=calc(sd2,v);
+return'<div><span class="k">Kalau '+sd2+' sekarang'+(sd2===act?" · searah sinyal":" · lawan sinyal")+(fav?"":" · melawan Chandelier")+'</span><div class="lvs"><div><small>ENTRY</small><b>'+F(last)+'</b></div><div><small>TUTUP DI (STOP)</small><b class="down">'+F(eff)+'</b></div><div><small>CHANDELIER</small><b>'+(okCE?F(cs):"-")+'</b></div><div><small>TP1 · 1:'+rr.toFixed(1)+'</small><b class="up">'+F(v.tp1)+'</b></div><div><small>TP2</small><b class="up">'+F(v.tp2)+'</b></div></div><span class="d">Jarak stop '+(dist/pipS).toFixed(1)+' '+unit+'. '+(okCE?"Stop dipilih yang paling dekat antara stop struktur dan garis Chandelier. ":"Garis Chandelier "+(k>0?"long":"short")+" belum valid di sisi ini, pakai stop struktur. ")+(lot?"Lot maksimal sesuai risiko "+rkv+"%: <b>"+lot.toFixed(2)+"</b>.":"Isi ekuitas untuk hitung lot maksimal.")+(fav?"":" Melawan arah Chandelier, risiko lebih tinggi.")+'</span></div>'};
 const oppS=act==="BUY"?"SELL":"BUY",lvO=plan(oppS,last,atr,XP);
+const lvBy={};lvBy[act]=lv;lvBy[oppS]=lvO;
 const cardA=lv?card(act,lv):"",cardO=card(oppS,lvO);
+/* ===== ALARM DETIK INI ===== */
+if(live){const nw=Date.now();ticks.push({t:nw,p:last});ticks=ticks.filter(x=>x.t>nw-600000).slice(-800)}
+let vel=0;
+if(live&&ticks.length>1){const nw=Date.now();let ref=null;for(let i=0;i<ticks.length;i++){if(nw-ticks[i].t<=90000){ref=ticks[i];break}}if(ref&&nw-ref.t>=20000)vel=(last-ref.p)/atr}
+const lbar=bars[L],rngL=Math.max(lbar.h-lbar.l,1e-9),don=bars.slice(-11,-1),dH=Math.max(...don.map(x=>x.h)),dL=Math.min(...don.map(x=>x.l));
+const ptsF=k=>{let p=0;const w=[],bk=(last-lbar.o)/atr*k,vk=vel*k;
+if(bk>=1.5){p+=3;w.push("candle berjalan "+bk.toFixed(1)+" ATR searah")}else if(bk>=.8){p+=2;w.push("candle berjalan "+bk.toFixed(1)+" ATR searah")}
+if(vk>=.6){p+=2;w.push("harga ngebut "+vk.toFixed(1)+" ATR dalam sekitar 1 menit")}else if(vk>=.35){p+=1;w.push("harga bergerak cepat "+vk.toFixed(1)+" ATR")}
+if(k>0?last>dH:last<dL){p+=2;w.push("tembus "+(k>0?"high":"low")+" 10 bar terakhir")}
+const cs2=k>0?(last-lbar.l)/rngL:(lbar.h-last)/rngL;if(cs2>=.75&&rngL>=.6*atr){p+=1;w.push("candle menutup dekat "+(k>0?"high":"low"))}
+if(sd===k){p+=as>=thx?2:1;w.push("skor tren searah ("+(sc>0?"+":"")+sc+")")}else if(as>=thx){p-=2;w.push("skor tren melawan")}
+if(cdr===k){p+=1;w.push("Chandelier searah")}
+return{p,w}};
+const PU=ptsF(1),PD=ptsF(-1),thr=+$("sn").value||5,bk2=(PU.p>PD.p||(PU.p===PD.p&&sd>0))?1:-1,BP=bk2>0?PU:PD;
+const AL={dir:BP.p>=thr?bk2:0,k:bk2,p:BP.p,pu:PU.p,pd:PD.p,why:BP.w.join(", "),near:BP.p>=thr-1&&BP.p<thr};
+const alSide=bk2>0?"BUY":"SELL",alC=calc(alSide,lvBy[alSide]),alL=lvBy[alSide];
+const alCls=AL.dir>0?"up":AL.dir<0?"down":"flat";
 let posClose=null,posH="";
 const psv=$("pos").value,pev=+$("pe").value,plv=+$("pl").value||0;
 if(psv!=="n"&&pev>0){const k=psv==="b"?1:-1,pnl=(last-pev)*k,cs=k>0?CE.ls[L]:CE.ss[L],okCE=k>0?cs<last:cs>last,flip=cdr!==k,closeNow=flip||!okCE,atStop=(cs-pev)*k*ctr*plv,dS=Math.abs(last-cs)/pipS;
@@ -416,6 +442,8 @@ if(slHit&&(!active.tp1hit||b.t>active.tpT)){ev.push([active.tp1hit?"flat":"down"
 if(!active.tp1hit&&(k>0?b.h>=active.tp1:b.l<=active.tp1)){active.tp1hit=true;active.tpT=b.t;active.sl=active.entry;ev.push(["up","TP1 tercapai "+sym,"Ambil sebagian profit di "+F(active.tp1)+", geser stop loss ke entry "+F(active.entry)+"."])}
 if(active.tp1hit&&(k>0?b.h>=active.tp2:b.l<=active.tp2)){ev.push(["up","TP2 tercapai "+sym,"Target akhir "+F(active.tp2)+" kena. Tutup sisa posisi dan ambil untung."]);active=null;break}}}
 if(live){
+if(AL.dir&&(!lastAl||lastAl.k!==AL.dir||Date.now()-lastAl.t>120000)){lastAl={k:AL.dir,t:Date.now()};
+ev.push([AL.dir>0?"up":"down",(AL.dir>0?"BUY SEKARANG ":"SELL SEKARANG ")+sym+tfl,(AL.dir>0?"Pasar mau naik kuat. ":"Pasar mau turun kuat. ")+"Entry "+F(last)+" · stop "+F(alC.eff)+" · TP1 "+F(alL.tp1)+(alC.lot?" · lot maks "+alC.lot.toFixed(2):"")+" ("+AL.why+")",1])}
 const tp=found.filter(x=>x.age===0&&x.s>=2.5)[0];
 if(tp){const key=tp.k+tp.d+bars[pi].t;if(lastP!==key){lastP=key;ev.push([tp.d>0?"up":"down","Pola candle "+tp.n+" "+sym+tfl,(tp.d>0?"Bullish":"Bearish")+", baru terbentuk dan belum terkonfirmasi. Tunggu candle berikutnya searah."])}}
 const kn=STR.filter(x=>Math.abs(x.v)>=.8).map(x=>x.n+Math.sign(x.v));
@@ -423,14 +451,14 @@ STR.filter(x=>Math.abs(x.v)>=.8&&!lastS.includes(x.n+Math.sign(x.v))).forEach(x=
 lastS=kn;
 if(lastCE!==null&&lastCE!==cdr)ev.push([cdr>0?"up":"down","Chandelier berbalik "+(cdr>0?"NAIK":"TURUN")+" "+sym+tfl,(cdr>0?"Arah BUY. ":"Arah SELL. ")+"Garis stop di "+F(cdr>0?CE.ls[L]:CE.ss[L])+". Tutup posisi yang melawan arah ini."]);
 lastCE=cdr;
-if(posClose!==null){if(posClose&&!lastPC)ev.push(["down","TUTUP POSISI "+sym+tfl,"Chandelier menyuruh keluar dari posisi "+(psv==="b"?"BUY":"SELL")+" sekarang, harga "+F(last)+"."]);lastPC=posClose}
+if(posClose!==null){if(posClose&&!lastPC)ev.push(["down","TUTUP POSISI "+sym+tfl,"Chandelier menyuruh keluar dari posisi "+(psv==="b"?"BUY":"SELL")+" sekarang, harga "+F(last)+".",1]);lastPC=posClose}
 if(act!=="TUNGGU"&&lastV!==act){if(active&&active.side!==act){ev.push(["flat","Sinyal berbalik "+sym,"Sinyal "+act+" muncul, tutup posisi "+active.side+" sebelumnya."]);active=null}
 if(!active){active=Object.assign({t:bars[L].t,tp1hit:false,tpT:0},lv);
 ev.push([cls,act+" "+str+" "+sym+tfl,"Skor "+(sc>0?"+":"")+sc+" · Entry "+F(lv.entry)+" · SL "+F(lv.sl)+" ("+lv.slr+") · TP1 "+F(lv.tp1)+" · TP2 "+F(lv.tp2)+" · RR 1:"+lv.rr1.toFixed(1)])}}
 else if(act==="TUNGGU"&&watch&&lastV!==watch)ev.push([bc,watch+" "+sym+tfl,"Skor "+(sc>0?"+":"")+sc+", sinyal mulai terbentuk. Siap-siap, belum masuk."+(lv?" Rencana: SL "+F(lv.sl)+", TP1 "+F(lv.tp1)+".":"")]);
 else if(act==="TUNGGU"&&lastV&&lastV!=="TUNGGU"&&!watch&&!active)ev.push(["flat","Sinyal hilang "+sym,"Kondisi berubah jadi TUNGGU. Jangan buka posisi baru."]);
 lastV=act!=="TUNGGU"?act:(watch||"TUNGGU");if(active){lv=active;planOnly=false}}
-ev.forEach(e=>notify(e[1],e[2],e[0]));
+ev.forEach(e=>notify(e[1],e[2],e[0],e[3]));
 const pips=lv&&last<500&&dec>=3?" ("+Math.round(lv.dist/(last>20?.01:.0001))+" pips)":"";
 let how=watch?"Arah mulai condong, skor "+sc+" belum mencapai "+(sc>0?"+":"-")+thx+". Siapkan diri, tunggu skor lewat batas.":"Pasar masih datar, skor "+sc+". Belum ada setup layak.";
 if(lv&&!planOnly){how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Stop loss di "+F(lv.sl)+" (jarak "+(100*Math.abs(lv.entry-lv.sl)/lv.entry).toFixed(2)+"%"+pips+"). Ambil sebagian profit di TP1, lalu geser stop loss ke entry, sisanya ke TP2. Kalau harga menyentuh stop loss, keluar tanpa menunda."+(active&&active.tp1hit?" Status: TP1 sudah tercapai, stop loss sudah digeser ke entry.":"")}
@@ -440,6 +468,12 @@ const top2=STR.slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,2).filte
 const patLine='<span class="d">Konsensus tren global: '+GL.filter(r=>r[2]>.2).length+' naik, '+GL.filter(r=>r[2]<-.2).length+' turun dari '+GL.length+' indikator</span>'+(found.length?'<span class="d">Candle: '+found.slice(0,2).map(x=>esc(x.n)+(x.d>0?" (bullish)":" (bearish)")).join(", ")+"</span>":"")+(top2.length?'<span class="d">Struktur: '+top2.map(x=>esc(x.n)+" ("+esc(x.st)+")").join("; ")+"</span>":"");
 const lvHtml=lv?'<span class="k">'+(planOnly?"Rencana "+lv.side+" (belum sinyal, jangan masuk dulu)":"Level "+lv.side)+'</span><div class="lvs'+(planOnly?" plan":"")+'"><div><small>ENTRY</small><b>'+F(lv.entry)+'</b></div><div><small>STOP LOSS</small><b class="down">'+F(lv.sl)+'</b></div><div><small>TP1 · 1:'+lv.rr1.toFixed(1)+'</small><b class="up">'+F(lv.tp1)+'</b></div><div><small>TP2 · 1:'+lv.rr2.toFixed(1)+'</small><b class="up">'+F(lv.tp2)+'</b></div></div><span class="d">SL '+esc(lv.slr)+'. TP1: '+esc(lv.s1)+'. TP2: '+esc(lv.s2)+'.'+(lv.ideal?" "+esc(lv.ideal):"")+"</span>":'<span class="d">Belum ada arah yang jelas, jadi belum ada level entry, stop loss, dan take profit.</span>';
 const pct=cl(sc,-100,100),bar=pct>=0?'left:50%;width:'+pct/2+'%;background:var(--up)':'left:'+(50+pct/2)+'%;width:'+(-pct/2)+'%;background:var(--down)';
+$("al").className="vd "+alCls;
+$("al").innerHTML='<span class="k">Alarm detik ini · '+sym+tfl+' · '+new Date().toLocaleTimeString("id-ID")+'</span><span class="big '+alCls+'">'+(AL.dir>0?"BUY SEKARANG":AL.dir<0?"SELL SEKARANG":"BELUM ADA MOMENTUM KUAT")+'</span>'+
+(AL.dir?'<span class="d"><b>'+(AL.dir>0?"Pasar mau naik kuat.":"Pasar mau turun kuat.")+'</b> Poin momentum '+AL.p+' (alarm di '+thr+'). '+esc(AL.why)+'.</span><div class="lvs"><div><small>ENTRY</small><b>'+F(last)+'</b></div><div><small>TUTUP DI (STOP)</small><b class="down">'+F(alC.eff)+'</b></div><div><small>CHANDELIER</small><b>'+(alC.okCE?F(alC.cs):"-")+'</b></div><div><small>TP1</small><b class="up">'+F(alL.tp1)+'</b></div></div><span class="d">Jarak stop '+(alC.dist/pipS).toFixed(1)+' '+unit+(alC.lot?' · lot maksimal sesuai risiko '+rkv+'%: <b>'+alC.lot.toFixed(2)+'</b>':' · isi ekuitas untuk hitung lot maksimal')+'. Pasang stop loss sebelum masuk.</span>':
+AL.near?'<span class="d">Mulai condong '+(AL.k>0?"naik":"turun")+' (poin '+AL.p+' dari batas '+thr+'). Siap-siap, belum masuk. '+esc(AL.why)+'.</span>':
+'<span class="d">Poin naik '+AL.pu+' · poin turun '+AL.pd+' · alarm bunyi di '+thr+' atau lebih. Menunggu lonjakan.</span>')+
+(live?"":'<span class="d">Alarm bunyi hanya di mode langsung (Binance atau Twelve Data). Mode manual cuma menampilkan penilaian terakhir.</span>');
 $("vd").className="vd "+cls;
 $("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+bc+'">'+(act!=="TUNGGU"?act+" · "+str:(watch||"TUNGGU"))+'</span><div class="meter" aria-hidden="true"><i style="'+bar+'"></i><u></u></div><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 100 · ADX "+A.adx.toFixed(1)+" · RSI "+RS.toFixed(0)+warn+"</span>"+patLine+lvHtml+'<span class="d">'+how+"</span>";
 $("ce").innerHTML='<span class="d">Chandelier Exit ('+cpn+', x'+cmu+'): arah <b class="'+(cdr>0?"up":"down")+'">'+(cdr>0?"NAIK":"TURUN")+'</b>'+(flipNew?" (baru berbalik)":"")+' · garis long '+F(CE.ls[L])+' · garis short '+F(CE.ss[L])+'. Dihitung dari bar yang sedang berjalan, jadi langsung bereaksi.</span>'+posH+cardA+cardO;
@@ -483,15 +517,28 @@ const hl=(v,col,lab,dash)=>'<line x1="0" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'
 if(lv)s+=hl(lv.sl,"var(--down)","SL",1)+hl(lv.tp1,"var(--up)","TP1",1)+hl(lv.tp2,"var(--up)","TP2",1)+hl(lv.entry,"var(--ac)","IN",0);
 const lc=bars[bars.length-1].c;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+Y(lc).toFixed(1)+'" y2="'+Y(lc).toFixed(1)+'" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><rect x="'+(W-pr+1)+'" y="'+(Y(lc)-8).toFixed(1)+'" width="'+(pr-2)+'" height="16" rx="3" fill="var(--fg)"/><text x="'+(W-pr+5)+'" y="'+(Y(lc)+4).toFixed(1)+'" style="fill:var(--bg);font-weight:700">'+F(lc)+"</text>";
 $("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, Chandelier Exit, SAR, pola, zona, FVG, Fibonacci, entry, stop loss dan take profit">'+s+"</svg>"}
-function notify(title,body,k){logs.unshift({k,title,body,t:new Date().toLocaleTimeString("id-ID")});logs=logs.slice(0,15);
+function alertFx(k){try{if(navigator.vibrate)navigator.vibrate([300,120,300,120,300])}catch(e){}
+try{if($("vo").checked&&"speechSynthesis"in window){const u=new SpeechSynthesisUtterance(k==="up"?"Beli sekarang. Pasar naik kuat.":"Jual sekarang. Pasar turun kuat.");u.lang="id-ID";u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}}catch(e){}
+clearTimeout(ttT);document.title=k==="up"?"🟢 BUY SEKARANG":"🔴 SELL SEKARANG";ttT=setTimeout(()=>document.title=BASE_TITLE,15000)}
+function notify(title,body,k,loud){logs.unshift({k,title,body,t:new Date().toLocaleTimeString("id-ID")});logs=logs.slice(0,15);
 $("lg").innerHTML=logs.map(l=>'<div><b class="'+l.k+'">'+l.title+'</b> <span class="d">'+l.t+"</span><br>"+esc(l.body)+"</div>").join("");
-const bn=$("bn");bn.className=k;bn.innerHTML="<b>"+title+"</b>"+esc(body);bn.hidden=false;clearTimeout(bnT);bnT=setTimeout(()=>bn.hidden=true,20000);
+const bn=$("bn");bn.className=k;bn.innerHTML="<b>"+title+"</b>"+esc(body);bn.hidden=false;clearTimeout(bnT);bnT=setTimeout(()=>bn.hidden=true,loud?30000:20000);
 try{if("Notification"in window&&Notification.permission==="granted")new Notification(title.replace(/<[^>]*>/g,""),{body})}catch(e){}
-try{if(ac){const n=k==="up"?[880,1100]:k==="down"?[500,380]:[600];n.forEach((fr,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start(ac.currentTime+i*.22);o.stop(ac.currentTime+i*.22+.18)})}}catch(e){}}
+try{if(ac){const n=loud?(k==="up"?[880,1100,1320,880,1100,1320]:[600,420,300,600,420,300]):(k==="up"?[880,1100]:k==="down"?[500,380]:[600]);n.forEach((fr,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;o.connect(g);g.connect(ac.destination);g.gain.value=loud?.25:.15;o.start(ac.currentTime+i*.22);o.stop(ac.currentTime+i*.22+.18)})}}catch(e){}
+if(loud&&(k==="up"||k==="down"))alertFx(k)}
 $("bn").onclick=()=>$("bn").hidden=true;
 $("nt").onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+try{if("speechSynthesis"in window)speechSynthesis.speak(new SpeechSynthesisUtterance(" "))}catch(e){}
 if("Notification"in window)Notification.requestPermission().then(p=>$("st").textContent=p==="granted"?"Notifikasi dan suara aktif.":"Notifikasi browser ditolak, banner dan suara tetap jalan.");else $("st").textContent="Suara aktif. Browser ini tidak mendukung notifikasi sistem."};
 async function getJ(u){const r=await fetch(u);return r.json()}
+function wsStop(){try{if(ws){ws.onclose=null;ws.close()}}catch(e){}ws=null}
+function wsStart(){wsStop();if($("src").value!=="bin"||!$("au").checked)return;
+const sy=$("sym").value.trim().replace("/","").toLowerCase(),tf=TF[$("tf").value][0];
+try{ws=new WebSocket("wss://stream.binance.com:9443/ws/"+sy+"@kline_"+tf)}catch(e){return}
+ws.onmessage=e=>{try{const k=JSON.parse(e.data).k;if(!k||!bars.length)return;const b={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c},L=bars.length-1;
+if(bars[L].t===b.t)bars[L]=b;else if(b.t>bars[L].t){bars.push(b);if(bars.length>500)bars.shift()}else return;
+if(!wsT)wsT=setTimeout(()=>{wsT=null;run(true)},1000)}catch(x){}};
+ws.onclose=()=>{if($("au").checked&&$("src").value==="bin")setTimeout(wsStart,3000)}}
 async function fetchLive(){if(busy)return;busy=true;$("fe").disabled=true;const st=$("st");
 try{const src=$("src").value,raw=$("sym").value.trim().toUpperCase(),tf=TF[$("tf").value],n=cl(+$("nb").value||150,30,500);let b;st.textContent="Mengambil data...";
 if(src==="bin"){const sy=raw.replace("/","");let j;for(const h of["api.binance.com","data-api.binance.vision"]){try{j=await getJ("https://"+h+"/api/v3/klines?symbol="+sy+"&interval="+tf[0]+"&limit="+n);if(Array.isArray(j))break}catch(e){}}
@@ -504,18 +551,19 @@ b=mcpBars(res);if(!b.length)throw new Error("Respons kosong atau formatnya tidak
 else{const key=$("key").value.trim();if(!key)throw new Error("Isi API key Twelve Data dulu");try{localStorage.setItem("tdkey",key)}catch(e){}
 const sy=raw.includes("/")?raw:raw.length===6?raw.slice(0,3)+"/"+raw.slice(3):raw;const j=await getJ("https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(sy)+"&interval="+tf[1]+"&outputsize="+n+"&apikey="+encodeURIComponent(key));
 if(!j.values)throw new Error(j.message||"Data tidak diterima");b=j.values.map(v=>({t:Date.parse(v.datetime.replace(" ","T")+"Z"),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}
-if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);st.textContent=raw+" "+$("tf").value+", "+b.length+" bar, diperbarui "+new Date().toLocaleTimeString("id-ID")+". Bar terakhir masih berjalan, pola dibaca dari bar yang sudah tutup."}
+if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);st.textContent=raw+" "+$("tf").value+", "+b.length+" bar, diperbarui "+new Date().toLocaleTimeString("id-ID")+(src==="bin"&&$("au").checked?". Aliran langsung Binance aktif.":". Bar terakhir masih berjalan, pola dibaca dari bar yang sudah tutup.")}
 catch(e){const cd=e&&e.code;st.textContent="Gagal: "+(cd==="server_not_connected"||cd==="selection_required"?"Twelve Data belum tersambung. Tambahkan di Settings > Connectors di claude.ai.":cd==="needs_reauth"?"Sambungan Twelve Data kedaluwarsa. Sambungkan ulang di Settings > Connectors.":cd==="approval_required"||cd==="consent_required"||cd==="not_in_manifest"?"Izin Twelve Data belum diberikan. Tekan tombol lagi dan pilih Izinkan.":cd==="rate_limited"||cd==="server_unavailable"||cd==="upstream_error"?(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))?"Izin konektor Twelve Data untuk halaman ini belum dikonfirmasi. Tekan Atur izin konektor (atau menu titik tiga > Permissions), izinkan, lalu coba lagi.":"Twelve Data sedang sibuk atau kena batas permintaan ("+cd+"). "+String(e.message||"").slice(0,140)):(e.message||e));if(["server_not_connected","selection_required","needs_reauth","approval_required","consent_required","not_in_manifest","blocked_by_policy"].includes(cd)||(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))))$("au").checked=false,setAuto();if(String(e.message).includes("API key"))$("au").checked=false,setAuto()}
 busy=false;$("fe").disabled=false}
-function setAuto(){clearInterval(timer);timer=null;if($("au").checked&&$("src").value!=="man")timer=setInterval(()=>{if(!document.hidden)fetchLive()},+$("iv").value*1000)}
-function reset(){active=null;lastV=null;lastP=null;lastS=[];lastCE=null;lastPC=false}
+function setAuto(){clearInterval(timer);timer=null;wsStop();if(!$("au").checked||$("src").value==="man")return;
+if($("src").value==="bin")wsStart();else timer=setInterval(()=>{if(!document.hidden)fetchLive()},+$("iv").value*1000)}
+function reset(){active=null;lastV=null;lastP=null;lastS=[];lastCE=null;lastPC=false;lastAl=null;ticks=[]}
 function setSrc(){const m=$("src").value==="man";$("mb").hidden=!m;$("lvb").hidden=m;$("kb").hidden=$("src").value!=="td";$("go").hidden=!m;$("sym").value=$("src").value==="bin"?"BTCUSDT":"EUR/USD";$("au").checked=false;setAuto();reset();
-$("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung. Aktifkan notifikasi supaya sinyal berbunyi."}
-$("src").onchange=setSrc;["sym","tf","md"].forEach(i=>$(i).addEventListener("change",reset));
+$("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung, lalu centang Segarkan otomatis. Aktifkan notifikasi supaya alarm berbunyi."}
+$("src").onchange=setSrc;["sym","tf","md"].forEach(i=>$(i).addEventListener("change",()=>{reset();if(i!=="md")setAuto()}));
 $("tf").addEventListener("change",()=>{const f=["M1","M5"].includes($("tf").value);$("md").value=f?"c":"n";$("mf").value=f?9:20;$("ms").value=f?21:50;$("cp").value=f?10:22;$("cm").value=f?2.5:3;if(bars.length&&$("src").value!=="man")fetchLive()});
 $("pm").onclick=async()=>{try{const p=await claude.use("permissions");if(!p)throw 0;await p.request(["mcp:Twelve Data"]);await p.manage()}catch(e){$("st").textContent="Buka menu titik tiga (⋮) di pojok atas halaman ini, pilih Permissions, lalu izinkan Twelve Data."}};
 $("fe").onclick=fetchLive;$("au").onchange=()=>{setAuto();if($("au").checked)fetchLive()};$("iv").onchange=setAuto;
-$("go").onclick=()=>run(false);["mf","ms","nb","md","cp","cm","pos","pe","pl","eq","rk"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
+$("go").onclick=()=>run(false);["mf","ms","nb","md","cp","cm","pos","pe","pl","eq","rk","sn"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
 function gen(dr,nz,seed,st){let x=seed;const r=()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296-.5};let p=st,o=[];for(let i=0;i<120;i++){const op=p;p+=dr+r()*nz*2;const h=Math.max(op,p)+Math.abs(r())*nz,l=Math.min(op,p)-Math.abs(r())*nz;o.push(op.toFixed(5)+" "+h.toFixed(5)+" "+l.toFixed(5)+" "+p.toFixed(5))}return o.join("\n")}
 $("xd").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(-.0009,.0035,7,1.2);run(false)};
 $("xu").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(.0009,.0035,11,1.02);run(false)};
