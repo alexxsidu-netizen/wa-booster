@@ -63,7 +63,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div id="bn" hidden></div>
 <div class="wrap">
 <header><h1>Deteksi Tren</h1>
-<p class="sub">Tren dihitung dari sinyal berbobot: rata-rata bergerak, ADX, SAR, regresi, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG/sweep, dan struktur SMC (BOS/CHoCH). Level entry, stop loss, dan take profit disusun dari zona dan likuiditas, dan selalu tampil sebagai rencana walau belum ada sinyal.</p></header>
+<p class="sub">Arah selalu BUY atau SELL, dihitung dari sinyal berbobot: rata-rata bergerak, ADX, SAR, regresi, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG/sweep, struktur SMC (BOS/CHoCH), ditambah indikator tren global (tren timeframe lebih tinggi, Supertrend, Ichimoku, Donchian, Heikin Ashi, momentum, efisiensi Kaufman). Seberapa yakin sinyalnya ditunjukkan lewat label KUAT / SEDANG / LEMAH. Level entry, stop loss, dan take profit disusun dari zona dan likuiditas.</p></header>
 <div class="grid">
 <section class="p" aria-label="Input data">
 <div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
@@ -80,7 +80,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <button id="pm">Atur izin konektor</button></div>
 <p class="hint" id="st">Pilih sumber data. Mode manual tidak butuh internet.</p>
 <div id="mb"><label for="dt">Data harga (satu bar per baris)</label><textarea id="dt" spellcheck="false"></textarea>
-<p class="hint">Pola candle, zona, dan FVG butuh data 4 kolom (Open High Low Close). Boleh juga 1 atau 3 kolom, tapi hasilnya kurang akurat. Pisahkan dengan spasi, tab, atau koma. Tanggal dan jam di depan baris diabaikan. Pakai titik untuk desimal. Minimal 30 bar, makin banyak makin bagus untuk pola chart.</p>
+<p class="hint">Pola candle, zona, dan FVG butuh data 4 kolom (Open High Low Close). Boleh juga 1 atau 3 kolom, tapi hasilnya kurang akurat. Pisahkan dengan spasi, tab, atau koma. Tanggal dan jam di depan baris diabaikan. Pakai titik untuk desimal. Minimal 30 bar, makin banyak makin bagus untuk pola chart (Ichimoku butuh 80 bar, tren timeframe besar butuh 100+ bar).</p>
 <div style="margin-top:8px"><label for="od">Urutan data</label><select id="od"><option value="a">Terlama dulu</option><option value="d">Terbaru dulu</option></select></div></div>
 <div class="row"><div><label for="mf">MA cepat</label><input id="mf" type="number" min="2" max="200" value="20"></div><div><label for="ms">MA lambat</label><input id="ms" type="number" min="3" max="400" value="50"></div></div>
 <div class="bt"><button class="pr" id="go">Analisis</button><button id="xd">Contoh turun</button><button id="xu">Contoh naik</button></div>
@@ -95,7 +95,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <section class="p"><h2>Rincian sinyal</h2><div id="sg"></div></section>
 <section class="p"><h2>Log notifikasi</h2><div class="lgl" id="lg"><span class="d">Belum ada notifikasi.</span></div></section>
 </div></div>
-<p class="note">Semua sinyal dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Pola, zona, Fibonacci, dan struktur dibaca otomatis dari titik swing, jadi bisa berbeda dengan tarikan garis manual kamu. Level SL dan TP adalah hitungan mekanis dari zona, swing, dan ATR, bukan jaminan. Tidak ada pola yang pasti berhasil. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu sesuaikan dengan manajemen risikomu.</p>
+<p class="note">Semua sinyal dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Karena hasil selalu BUY atau SELL, perhatikan label kekuatannya: kalau LEMAH atau sideways, pakai lot kecil atau lewati. Pola, zona, Fibonacci, dan struktur dibaca otomatis dari titik swing, jadi bisa berbeda dengan tarikan garis manual kamu. Level SL dan TP adalah hitungan mekanis dari zona, swing, dan ATR, bukan jaminan. Tidak ada pola yang pasti berhasil. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu sesuaikan dengan manajemen risikomu.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -284,6 +284,33 @@ let ideal="";
 if(z){if(bd===0)ideal="Harga sudah berada di zona "+z.lab+" ("+F(z.lo)+" - "+F(z.hi)+").";
 else{const edge=k>0?z.hi:z.lo,rrI=Math.abs(t1-edge)/Math.max(Math.abs(edge-sl),1e-9);ideal="Entry lebih bagus: tunggu pullback ke zona "+z.lab+" di "+F(edge)+", RR TP1 jadi 1:"+rrI.toFixed(1)+"."}}
 return{side,entry:last,sl,tp1:t1,tp2:t2,dist,slr:sr+cap,s1,s2,rr1:R(t1),rr2:R(t2),ideal}}
+/* ===== TREN GLOBAL ===== */
+function agg(d,n){const o=[];for(let i=d.length%n;i+n<=d.length;i+=n){const s=d.slice(i,i+n);o.push({o:s[0].o,h:Math.max(...s.map(x=>x.h)),l:Math.min(...s.map(x=>x.l)),c:s[n-1].c})}return o}
+function supert(d,n=10,m=3){let tr=[],fu=0,fl=0,dir=1;
+for(let i=0;i<d.length;i++){const t=i?Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c)):d[i].h-d[i].l;tr.push(t);
+const a=tr.slice(-n).reduce((x,y)=>x+y)/Math.min(n,tr.length),hl=(d[i].h+d[i].l)/2,bu=hl+m*a,bl=hl-m*a;
+if(i===0){fu=bu;fl=bl}else{fu=(bu<fu||d[i-1].c>fu)?bu:fu;fl=(bl>fl||d[i-1].c<fl)?bl:fl;if(dir>0&&d[i].c<fl)dir=-1;else if(dir<0&&d[i].c>fu)dir=1}}
+return{dir,lvl:dir>0?fl:fu}}
+function ichi(d){const L=d.length-1;if(L<78)return null;
+const mid=(i,n)=>{const s=d.slice(i-n+1,i+1);return(Math.max(...s.map(x=>x.h))+Math.min(...s.map(x=>x.l)))/2};
+const t=mid(L,9),k=mid(L,26),j=L-26,a=(mid(j,9)+mid(j,26))/2,b=mid(j,52),top=Math.max(a,b),bot=Math.min(a,b),c=d[L].c;
+return{v:(c>top?1:c<bot?-1:0)*.6+sg(t-k)*.4,t:(c>top?"di atas awan":c<bot?"di bawah awan":"di dalam awan")+", Tenkan "+(t>k?"di atas":"di bawah")+" Kijun"}}
+function dn(d,n){const L=d.length-1,s=d.slice(-n-1,-1),H=Math.max(...s.map(x=>x.h)),Lo=Math.min(...s.map(x=>x.l)),c=d[L].c;return c>H?1:c<Lo?-1:cl((c-(H+Lo)/2)/((H-Lo)/2||1),-1,1)*.5}
+function ha(d){let po=(d[0].o+d[0].c)/2,pc=(d[0].o+d[0].h+d[0].l+d[0].c)/4,s=0;
+for(let i=1;i<d.length;i++){const c=(d[i].o+d[i].h+d[i].l+d[i].c)/4,o=(po+pc)/2,u=c>o?1:c<o?-1:0;s=u&&Math.sign(s)===u?s+u:u;po=o;pc=c}return s}
+function glob(d,atr,F){const L=d.length-1,c=d.map(x=>x.c),last=c[L],R=[];
+const mt=(n,w)=>{const a=agg(d,n),nm="Tren TF lebih tinggi x"+n;if(a.length<8)return[nm,"data kurang",0,w];
+const e=ema(a.map(x=>x.c),5),k=a.length-1,v=(sg(a[k].c-e[k])+sg(e[k]-e[k-2]))/2;
+return[nm,"close vs EMA5 TF besar: "+(v>0?"naik":v<0?"turun":"campuran"),v,w]};
+R.push(mt(4,12),mt(12,12));
+const st=supert(d);R.push(["Supertrend (10,3)","Garis "+F(st.lvl)+(st.dir>0?" (support)":" (resistance)"),st.dir,10]);
+const ik=ichi(d);R.push(["Ichimoku",ik?ik.t:"data kurang (butuh 80 bar)",ik?ik.v:0,10]);
+const dv=dn(d,20);R.push(["Donchian 20",dv>=1?"breakout high 20 bar":dv<=-1?"breakdown low 20 bar":"di dalam channel",dv,8]);
+const hs=ha(d);R.push(["Heikin Ashi","streak "+Math.abs(hs)+" candle "+(hs>0?"naik":hs<0?"turun":"netral"),cl(hs/4,-1,1),8]);
+R.push(["Momentum 10 bar","Perubahan "+((last/c[L-10]-1)*100).toFixed(2)+"%",cl((last-c[L-10])/(atr*3),-1,1),8]);
+let nz=0;for(let i=L-19;i<=L;i++)nz+=Math.abs(c[i]-c[i-1]);const er=Math.abs(last-c[L-20])/(nz||1);
+R.push(["Efisiensi tren (Kaufman)","ER "+er.toFixed(2)+(er>.3?" (trending)":er<.15?" (choppy/ranging)":""),sg(last-c[L-20])*cl(er/.4,0,1),6]);
+return R}
 /* ===== END ===== */
 function fmtT(t){if(t<1e9)return"";const d=new Date(t);return d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}
 function run(live){
@@ -327,15 +354,13 @@ const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "
 ["Fibonacci",FB?FB.lab:"tidak ada leg jelas",FB?FB.v:0,10],
 ["Orderblock / FVG / sweep",ZL.length||SW?[...ZL,...(SW?[SW]:[])].map(x=>x.n).join(", "):"tidak ada zona aktif",zv,15],
 ["Struktur SMC",SM?(SM.tr>0?"Struktur naik (HH-HL)":SM.tr<0?"Struktur turun (LH-LL)":"Struktur campuran")+(SM.n?", "+SM.n:""):"swing belum cukup",SM?(SM.n?SM.v:SM.tr*.25):0,15]];
-const TW=150;
-const sc=cl(Math.round(100*rows.reduce((a,r)=>a+r[2]*r[3],0)/TW),-100,100),as=Math.abs(sc),sd=sc>0?1:-1;
+const GL=glob(bars,atr,F);rows.push(...GL);const TW=rows.reduce((a,r)=>a+r[3],0);
+let sc=cl(Math.round(100*rows.reduce((a,r)=>a+r[2]*r[3],0)/TW),-100,100);if(sc===0)sc=sg(R.b)||(S[L].bull?1:-1);const as=Math.abs(sc),sd=sc>0?1:-1;
 const strongAl=found.some(x=>x.s>=3&&x.d===sd&&(x.age===0||x.conf))||(Math.abs(cpv)>=.9&&Math.sign(cpv)===sd)||(Math.abs(zv)>=.8&&Math.sign(zv)===sd)||(SM&&SM.n&&Math.abs(SM.v)>=.9&&Math.sign(SM.v)===sd);
 const thx=th-(strongAl?8:0);
 const trend=as<ea?"SIDEWAYS":sc>0?"NAIK":"TURUN";
 const sarOk=S[L].bull===(sc>0);
-let act="TUNGGU",cls="flat",watch="",bc="flat",str="";
-if(as>=thx&&(sarOk||as>=thx+20)){act=sc>0?"BUY":"SELL";cls=bc=sc>0?"up":"down";str=as>=thx+25?"KUAT":"SEDANG"}
-else if(as>=ea){watch=sc>0?"WASPADA BUY":"WASPADA SELL";bc=sc>0?"up":"down"}
+let act=sc>0?"BUY":"SELL",cls=sc>0?"up":"down",watch="",bc=cls,str=as>=thx+25?"KUAT":as>=thx?"SEDANG":as>=ea?"LEMAH":"LEMAH · sideways, lot kecil";
 const ex=act!=="TUNGGU"&&((sc>0&&RS>75)||(sc<0&&RS<25));
 const opp=act!=="TUNGGU"&&(found.some(x=>x.age<=1&&x.s>=2&&x.d!==(act==="BUY"?1:-1))||(Math.abs(cpv)>=.9&&Math.sign(cpv)!==sd));
 const sym=esc($("sym").value||"Instrumen"),tfl=$("src").value==="man"?"":" "+$("tf").value;
@@ -371,7 +396,7 @@ if(lv&&!planOnly){how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Stop loss di
 else if(lv&&planOnly)how="Belum ada sinyal, jangan masuk dulu. Level di atas hanya rencana kalau sinyal "+lv.side+" muncul. "+how;
 const warn=act!=="TUNGGU"?(ex?" Hati-hati: RSI "+RS.toFixed(0)+" sudah jenuh, rawan berbalik, pertimbangkan ambil profit cepat.":(sarOk?"":" SAR belum searah, jaga stop loss ketat."))+(opp?" Ada pola berlawanan, jaga stop loss ketat.":"")+(strongAl?" Didukung pola kuat.":""):watch?(sarOk?"":" SAR belum searah."):"";
 const top2=STR.slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,2).filter(x=>x.v);
-const patLine=(found.length?'<span class="d">Candle: '+found.slice(0,2).map(x=>esc(x.n)+(x.d>0?" (bullish)":" (bearish)")).join(", ")+"</span>":"")+(top2.length?'<span class="d">Struktur: '+top2.map(x=>esc(x.n)+" ("+esc(x.st)+")").join("; ")+"</span>":"");
+const patLine='<span class="d">Konsensus tren global: '+GL.filter(r=>r[2]>.2).length+' naik, '+GL.filter(r=>r[2]<-.2).length+' turun dari '+GL.length+' indikator</span>'+(found.length?'<span class="d">Candle: '+found.slice(0,2).map(x=>esc(x.n)+(x.d>0?" (bullish)":" (bearish)")).join(", ")+"</span>":"")+(top2.length?'<span class="d">Struktur: '+top2.map(x=>esc(x.n)+" ("+esc(x.st)+")").join("; ")+"</span>":"");
 const lvHtml=lv?'<span class="k">'+(planOnly?"Rencana "+lv.side+" (belum sinyal, jangan masuk dulu)":"Level "+lv.side)+'</span><div class="lvs'+(planOnly?" plan":"")+'"><div><small>ENTRY</small><b>'+F(lv.entry)+'</b></div><div><small>STOP LOSS</small><b class="down">'+F(lv.sl)+'</b></div><div><small>TP1 · 1:'+lv.rr1.toFixed(1)+'</small><b class="up">'+F(lv.tp1)+'</b></div><div><small>TP2 · 1:'+lv.rr2.toFixed(1)+'</small><b class="up">'+F(lv.tp2)+'</b></div></div><span class="d">SL '+esc(lv.slr)+'. TP1: '+esc(lv.s1)+'. TP2: '+esc(lv.s2)+'.'+(lv.ideal?" "+esc(lv.ideal):"")+"</span>":'<span class="d">Belum ada arah yang jelas, jadi belum ada level entry, stop loss, dan take profit.</span>';
 const pct=cl(sc,-100,100),bar=pct>=0?'left:50%;width:'+pct/2+'%;background:var(--up)':'left:'+(50+pct/2)+'%;width:'+(-pct/2)+'%;background:var(--down)';
 $("vd").className="vd "+cls;
