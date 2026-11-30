@@ -31,9 +31,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .err{color:var(--down);font-weight:500;margin:0}
 .vd{border-radius:10px;padding:16px;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px}
 .vd.up{background:var(--ub)}.vd.down{background:var(--db)}.vd.flat{background:var(--fb)}
-.vd .k{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
+.vd .k,.k{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
 .vd .big{font-size:clamp(1.8rem,7vw,2.6rem);font-weight:800;line-height:1.1}
 .d{color:var(--mu)}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--fl)}
+.cw{display:flex;flex-direction:column;gap:8px}
 .lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:6px 0}
 .lvs.plan{opacity:.8}
 .lvs div{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
@@ -63,7 +64,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div id="bn" hidden></div>
 <div class="wrap">
 <header><h1>Deteksi Tren</h1>
-<p class="sub">Arah selalu BUY atau SELL, dihitung dari sinyal berbobot: rata-rata bergerak, ADX, SAR, regresi, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG/sweep, struktur SMC (BOS/CHoCH), ditambah indikator tren global (tren timeframe lebih tinggi, Supertrend, Ichimoku, Donchian, Heikin Ashi, momentum, efisiensi Kaufman). Seberapa yakin sinyalnya ditunjukkan lewat label KUAT / SEDANG / LEMAH. Level entry, stop loss, dan take profit disusun dari zona dan likuiditas.</p></header>
+<p class="sub">Arah selalu BUY atau SELL, dihitung dari sinyal berbobot: rata-rata bergerak, ADX, SAR, regresi, RSI, MACD, pola candle, pola chart, Fibonacci, orderblock/FVG/sweep, struktur SMC, indikator tren global, dan Chandelier Exit (LeBeau) yang dihitung dari bar berjalan supaya cepat bereaksi. Panel Chandelier menunjukkan kalau BUY sekarang atau SELL sekarang, di mana tutup posisi, dan membaca posisi yang sedang kamu buka.</p></header>
 <div class="grid">
 <section class="p" aria-label="Input data">
 <div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
@@ -71,11 +72,15 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div class="row"><div><label for="tf">Timeframe</label><select id="tf"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
 <div><label for="nb">Jumlah bar</label><input id="nb" type="number" min="30" max="500" value="150"></div></div>
 <div><label for="md">Mode sinyal</label><select id="md"><option value="n">Normal (lebih aman)</option><option value="c">Cepat (M1 dan M5, lebih sering sinyal)</option></select></div>
+<div class="row"><div><label for="cp">Chandelier periode</label><input id="cp" type="number" min="3" max="100" value="22"></div><div><label for="cm">Chandelier pengali ATR</label><input id="cm" type="number" min="0.5" max="10" step="0.1" value="3"></div></div>
+<div><label for="pos">Posisi yang sedang terbuka</label><select id="pos"><option value="n">Tidak ada</option><option value="b">BUY</option><option value="s">SELL</option></select></div>
+<div class="row"><div><label for="pe">Harga entry</label><input id="pe" type="number" step="any" placeholder="1.08825"></div><div><label for="pl">Total lot</label><input id="pl" type="number" step="any" min="0" placeholder="1"></div></div>
+<div class="row"><div><label for="eq">Ekuitas $ (opsional)</label><input id="eq" type="number" step="any" min="0" placeholder="33398"></div><div><label for="rk">Risiko per trade (%)</label><input id="rk" type="number" step="0.1" min="0.1" max="10" value="1"></div></div>
 <div id="kb" hidden><label for="key">API key Twelve Data</label><input id="key" type="password" autocomplete="off" placeholder="tempel API key gratismu"><p class="hint">Disimpan hanya di browsermu (localStorage), tidak dikirim ke mana pun selain twelvedata.com.</p></div>
 <div id="lvb" hidden>
 <button class="pr" id="fe">Ambil harga langsung</button>
 <label class="ck"><input type="checkbox" id="au"> Segarkan otomatis</label>
-<div><label for="iv">Interval segarkan</label><select id="iv"><option value="15">15 detik</option><option value="30">30 detik</option><option value="60" selected>1 menit</option></select></div>
+<div><label for="iv">Interval segarkan</label><select id="iv"><option value="5">5 detik (Binance saja)</option><option value="15">15 detik</option><option value="30">30 detik</option><option value="60" selected>1 menit</option></select></div>
 <button id="nt">Aktifkan notifikasi + suara</button>
 <button id="pm">Atur izin konektor</button></div>
 <p class="hint" id="st">Pilih sumber data. Mode manual tidak butuh internet.</p>
@@ -88,19 +93,20 @@ svg text{fill:var(--mu);font-size:10.5px}
 </section>
 <div class="res">
 <section class="vd flat" id="vd"></section>
+<section class="p"><h2>Chandelier Exit: masuk dan tutup posisi</h2><div class="cw" id="ce"></div></section>
 <section class="p"><h2>Grafik candlestick</h2><div class="ch" id="ch"></div>
-<div class="lg"><span><i style="border-color:var(--m1)"></i>MA cepat / garis pola</span><span><i style="border-color:var(--m2)"></i>MA lambat</span><span><i style="border-color:var(--ac)"></i>Entry / BOS / FVG</span><span><i style="border-color:var(--down)"></i>Stop loss</span><span><i style="border-color:var(--up)"></i>Take profit</span><span>● SAR</span><span>▲▼ Pola candle</span><span>OB/BRK = zona</span><span>Garis abu = Fibonacci</span></div></section>
+<div class="lg"><span><i style="border-color:var(--m1)"></i>MA cepat / garis pola</span><span><i style="border-color:var(--m2)"></i>MA lambat</span><span><i style="border-color:#d99a00"></i>Chandelier long</span><span><i style="border-color:#c2339b"></i>Chandelier short</span><span><i style="border-color:var(--ac)"></i>Entry / BOS / FVG</span><span><i style="border-color:var(--down)"></i>Stop loss</span><span><i style="border-color:var(--up)"></i>Take profit</span><span>● SAR</span><span>▲▼ Pola candle</span><span>OB/BRK = zona</span><span>Garis abu = Fibonacci</span></div></section>
 <section class="p"><h2>Struktur harga</h2><div id="st2"></div></section>
 <section class="p"><h2>Pola candle</h2><div id="pt"></div></section>
 <section class="p"><h2>Rincian sinyal</h2><div id="sg"></div></section>
 <section class="p"><h2>Log notifikasi</h2><div class="lgl" id="lg"><span class="d">Belum ada notifikasi.</span></div></section>
 </div></div>
-<p class="note">Semua sinyal dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Karena hasil selalu BUY atau SELL, perhatikan label kekuatannya: kalau LEMAH atau sideways, pakai lot kecil atau lewati. Pola, zona, Fibonacci, dan struktur dibaca otomatis dari titik swing, jadi bisa berbeda dengan tarikan garis manual kamu. Level SL dan TP adalah hitungan mekanis dari zona, swing, dan ATR, bukan jaminan. Tidak ada pola yang pasti berhasil. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu sesuaikan dengan manajemen risikomu.</p>
+<p class="note">Semua sinyal dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Karena hasil selalu BUY atau SELL, perhatikan label kekuatannya: kalau LEMAH atau sideways, pakai lot kecil atau lewati. Chandelier Exit adalah trailing stop berbasis volatilitas (LeBeau), bukan prediksi harga. Perhitungan dolar adalah perkiraan, akurat untuk pair berkuotasi USD seperti EUR/USD. Level SL dan TP adalah hitungan mekanis dari zona, swing, dan ATR, bukan jaminan. Tidak ada pola yang pasti berhasil. Ini alat bantu baca arah, bukan saran beli atau jual. Selalu pasang stop loss dan sesuaikan dengan manajemen risikomu.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const TF={M1:["1m","1min"],M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
-let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,lastP=null,lastS=[],timer=null,busy=false,logs=[],bnT=null,ac=null;
+let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,lastP=null,lastS=[],lastCE=null,lastPC=false,timer=null,busy=false,logs=[],bnT=null,ac=null;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function parse(t){const r=[];let pc=null;for(const ln of t.split(/\r?\n/)){const n=ln.split(/[\s,;]+/).filter(x=>/^-?\d+(\.\d+)?$/.test(x)).map(Number);if(!n.length)continue;let o,h,l,c;
@@ -311,6 +317,15 @@ R.push(["Momentum 10 bar","Perubahan "+((last/c[L-10]-1)*100).toFixed(2)+"%",cl(
 let nz=0;for(let i=L-19;i<=L;i++)nz+=Math.abs(c[i]-c[i-1]);const er=Math.abs(last-c[L-20])/(nz||1);
 R.push(["Efisiensi tren (Kaufman)","ER "+er.toFixed(2)+(er>.3?" (trending)":er<.15?" (choppy/ranging)":""),sg(last-c[L-20])*cl(er/.4,0,1),6]);
 return R}
+/* ===== CHANDELIER EXIT (LeBeau) ===== */
+function chand(d,n,m){const N=d.length,a=[],ls=[],ss=[],dr=[];let sm=0;
+for(let i=0;i<N;i++){const t=i?Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c)):d[i].h-d[i].l;
+a[i]=i<n?(sm+=t,sm/(i+1)):(a[i-1]*(n-1)+t)/n;
+let H=-Infinity,Lo=Infinity;for(let j=Math.max(0,i-n+1);j<=i;j++){H=Math.max(H,d[j].h);Lo=Math.min(Lo,d[j].l)}
+ls[i]=H-m*a[i];ss[i]=Lo+m*a[i];
+if(i){if(d[i-1].c>ls[i-1])ls[i]=Math.max(ls[i],ls[i-1]);if(d[i-1].c<ss[i-1])ss[i]=Math.min(ss[i],ss[i-1]);
+dr[i]=d[i].c>ss[i-1]?1:d[i].c<ls[i-1]?-1:dr[i-1]}else dr[i]=1}
+return{ls,ss,d:dr,a}}
 /* ===== END ===== */
 function fmtT(t){if(t<1e9)return"";const d=new Date(t);return d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}
 function run(live){
@@ -354,8 +369,13 @@ const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "
 ["Fibonacci",FB?FB.lab:"tidak ada leg jelas",FB?FB.v:0,10],
 ["Orderblock / FVG / sweep",ZL.length||SW?[...ZL,...(SW?[SW]:[])].map(x=>x.n).join(", "):"tidak ada zona aktif",zv,15],
 ["Struktur SMC",SM?(SM.tr>0?"Struktur naik (HH-HL)":SM.tr<0?"Struktur turun (LH-LL)":"Struktur campuran")+(SM.n?", "+SM.n:""):"swing belum cukup",SM?(SM.n?SM.v:SM.tr*.25):0,15]];
-const GL=glob(bars,atr,F);rows.push(...GL);const TW=rows.reduce((a,r)=>a+r[3],0);
-let sc=cl(Math.round(100*rows.reduce((a,r)=>a+r[2]*r[3],0)/TW),-100,100);if(sc===0)sc=sg(R.b)||(S[L].bull?1:-1);const as=Math.abs(sc),sd=sc>0?1:-1;
+const GL=glob(bars,atr,F);rows.push(...GL);
+const cpn=cl(Math.round(+$("cp").value)||22,3,100),cmu=cl(+$("cm").value||3,.5,10),CE=chand(bars,cpn,cmu),cdr=CE.d[L];
+let since=0;for(let i=L;i>=0&&CE.d[i]===cdr;i--)since++;
+const flipNew=since<=3;
+rows.push(["Chandelier Exit ("+cpn+", x"+cmu+")","Arah "+(cdr>0?"naik":"turun")+", garis "+F(cdr>0?CE.ls[L]:CE.ss[L])+(flipNew?", baru berbalik "+since+" bar lalu":""),cdr*(flipNew?1:.75),14]);
+const TW=rows.reduce((a,r)=>a+r[3],0);
+let sc=cl(Math.round(100*rows.reduce((a,r)=>a+r[2]*r[3],0)/TW),-100,100);if(sc===0)sc=cdr;const as=Math.abs(sc),sd=sc>0?1:-1;
 const strongAl=found.some(x=>x.s>=3&&x.d===sd&&(x.age===0||x.conf))||(Math.abs(cpv)>=.9&&Math.sign(cpv)===sd)||(Math.abs(zv)>=.8&&Math.sign(zv)===sd)||(SM&&SM.n&&Math.abs(SM.v)>=.9&&Math.sign(SM.v)===sd);
 const thx=th-(strongAl?8:0);
 const trend=as<ea?"SIDEWAYS":sc>0?"NAIK":"TURUN";
@@ -370,6 +390,24 @@ const XP={zn,PV,pi,F};
 let lv=null,planOnly=false;
 if(act!=="TUNGGU")lv=plan(act,last,atr,XP);
 else if(as>=8){lv=plan(sc>0?"BUY":"SELL",last,atr,XP);planOnly=true}
+/* ===== PANEL CHANDELIER: BUY/SELL SEKARANG + POSISI ===== */
+const isFx=$("src").value!=="bin",ctr=isFx?1e5:1,pipS=isFx?(last>20?.01:.0001):1,unit=isFx?"pips":"poin";
+const eqv=+$("eq").value||0,rkv=+$("rk").value||0;
+const fm=v=>(v<0?"-":"+")+"$"+Math.abs(v).toFixed(2);
+const card=(sd,v)=>{const k=sd==="BUY"?1:-1,cs=k>0?CE.ls[L]:CE.ss[L],okCE=k>0?cs<last:cs>last,
+eff=okCE?(k>0?Math.max(v.sl,cs):Math.min(v.sl,cs)):v.sl,dist=Math.abs(last-eff),dl=Math.max(dist,.5*atr),
+lot=eqv>0&&rkv>0?eqv*rkv/100/(dl*ctr):0,fav=cdr===k,rr=Math.abs(v.tp1-last)/Math.max(dist,1e-9);
+return'<div><span class="k">Kalau '+sd+' sekarang'+(sd===act?" · searah sinyal":" · lawan sinyal")+(fav?"":" · melawan Chandelier")+'</span><div class="lvs"><div><small>ENTRY</small><b>'+F(last)+'</b></div><div><small>TUTUP DI (STOP)</small><b class="down">'+F(eff)+'</b></div><div><small>CHANDELIER</small><b>'+(okCE?F(cs):"-")+'</b></div><div><small>TP1 · 1:'+rr.toFixed(1)+'</small><b class="up">'+F(v.tp1)+'</b></div><div><small>TP2</small><b class="up">'+F(v.tp2)+'</b></div></div><span class="d">Jarak stop '+(dist/pipS).toFixed(1)+' '+unit+'. '+(okCE?"Stop dipilih yang paling dekat antara stop struktur dan garis Chandelier. ":"Garis Chandelier "+(k>0?"long":"short")+" belum valid di sisi ini, pakai stop struktur. ")+(lot?"Lot maksimal sesuai risiko "+rkv+"%: <b>"+lot.toFixed(2)+"</b>.":"Isi ekuitas untuk hitung lot maksimal.")+(fav?"":" Melawan arah Chandelier, risiko lebih tinggi.")+'</span></div>'};
+const oppS=act==="BUY"?"SELL":"BUY",lvO=plan(oppS,last,atr,XP);
+const cardA=lv?card(act,lv):"",cardO=card(oppS,lvO);
+let posClose=null,posH="";
+const psv=$("pos").value,pev=+$("pe").value,plv=+$("pl").value||0;
+if(psv!=="n"&&pev>0){const k=psv==="b"?1:-1,pnl=(last-pev)*k,cs=k>0?CE.ls[L]:CE.ss[L],okCE=k>0?cs<last:cs>last,flip=cdr!==k,closeNow=flip||!okCE,atStop=(cs-pev)*k*ctr*plv,dS=Math.abs(last-cs)/pipS;
+posClose=closeNow;
+posH='<div class="vd '+(closeNow?"down":"flat")+'"><span class="k">Posisi kamu: '+(k>0?"BUY":"SELL")+(plv?" "+plv+" lot":"")+" @ "+F(pev)+'</span><span class="big '+(closeNow?"down":"up")+'" style="font-size:1.7rem">'+(closeNow?"TUTUP SEKARANG":"TAHAN")+'</span><span class="d">Floating: '+(pnl>=0?"+":"")+(pnl/pipS).toFixed(1)+" "+unit+(plv?" ≈ "+fm(pnl*ctr*plv):"")+"</span>"+
+(closeNow?'<span class="d">Chandelier '+(flip?"sudah berbalik melawan posisimu":"sudah ditembus")+'. Tutup di harga pasar sekitar '+F(last)+'.</span>':
+'<span class="d">Stop Chandelier di <b>'+F(cs)+'</b> (jarak '+dS.toFixed(1)+' '+unit+'). Tutup kalau harga '+(k>0?"turun di bawah ":"naik di atas ")+F(cs)+'. Geser stop mengikuti garis setiap berubah.</span><span class="d">Kalau stop kena: '+(plv?fm(atStop)+(eqv?" ("+(100*atStop/eqv).toFixed(1)+"% ekuitas)":""):"isi total lot untuk hitung dolar")+'.</span>'+
+(plv&&eqv&&rkv&&-atStop>eqv*rkv/100?'<span class="d down">Rugi di stop melebihi batas risiko '+rkv+'% ekuitas. Kurangi lot atau pasang stop lebih dekat.</span>':""))+'</div>'}
 let ev=[];
 if(live&&active){let k=active.side==="BUY"?1:-1;
 for(const b of bars){if(b.t<=active.t)continue;
@@ -383,6 +421,9 @@ if(tp){const key=tp.k+tp.d+bars[pi].t;if(lastP!==key){lastP=key;ev.push([tp.d>0?
 const kn=STR.filter(x=>Math.abs(x.v)>=.8).map(x=>x.n+Math.sign(x.v));
 STR.filter(x=>Math.abs(x.v)>=.8&&!lastS.includes(x.n+Math.sign(x.v))).forEach(x=>ev.push([x.v>0?"up":"down",x.n+" "+sym+tfl,(x.v>0?"Bullish: ":"Bearish: ")+x.st+"."]));
 lastS=kn;
+if(lastCE!==null&&lastCE!==cdr)ev.push([cdr>0?"up":"down","Chandelier berbalik "+(cdr>0?"NAIK":"TURUN")+" "+sym+tfl,(cdr>0?"Arah BUY. ":"Arah SELL. ")+"Garis stop di "+F(cdr>0?CE.ls[L]:CE.ss[L])+". Tutup posisi yang melawan arah ini."]);
+lastCE=cdr;
+if(posClose!==null){if(posClose&&!lastPC)ev.push(["down","TUTUP POSISI "+sym+tfl,"Chandelier menyuruh keluar dari posisi "+(psv==="b"?"BUY":"SELL")+" sekarang, harga "+F(last)+"."]);lastPC=posClose}
 if(act!=="TUNGGU"&&lastV!==act){if(active&&active.side!==act){ev.push(["flat","Sinyal berbalik "+sym,"Sinyal "+act+" muncul, tutup posisi "+active.side+" sebelumnya."]);active=null}
 if(!active){active=Object.assign({t:bars[L].t,tp1hit:false,tpT:0},lv);
 ev.push([cls,act+" "+str+" "+sym+tfl,"Skor "+(sc>0?"+":"")+sc+" · Entry "+F(lv.entry)+" · SL "+F(lv.sl)+" ("+lv.slr+") · TP1 "+F(lv.tp1)+" · TP2 "+F(lv.tp2)+" · RR 1:"+lv.rr1.toFixed(1)])}}
@@ -401,15 +442,17 @@ const lvHtml=lv?'<span class="k">'+(planOnly?"Rencana "+lv.side+" (belum sinyal,
 const pct=cl(sc,-100,100),bar=pct>=0?'left:50%;width:'+pct/2+'%;background:var(--up)':'left:'+(50+pct/2)+'%;width:'+(-pct/2)+'%;background:var(--down)';
 $("vd").className="vd "+cls;
 $("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+bc+'">'+(act!=="TUNGGU"?act+" · "+str:(watch||"TUNGGU"))+'</span><div class="meter" aria-hidden="true"><i style="'+bar+'"></i><u></u></div><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 100 · ADX "+A.adx.toFixed(1)+" · RSI "+RS.toFixed(0)+warn+"</span>"+patLine+lvHtml+'<span class="d">'+how+"</span>";
+$("ce").innerHTML='<span class="d">Chandelier Exit ('+cpn+', x'+cmu+'): arah <b class="'+(cdr>0?"up":"down")+'">'+(cdr>0?"NAIK":"TURUN")+'</b>'+(flipNew?" (baru berbalik)":"")+' · garis long '+F(CE.ls[L])+' · garis short '+F(CE.ss[L])+'. Dihitung dari bar yang sedang berjalan, jadi langsung bereaksi.</span>'+posH+cardA+cardO;
 const lab=v=>Math.abs(v)>=.8?"KUAT":Math.abs(v)>=.4?"SEDANG":"LEMAH";
 $("st2").innerHTML=STR.length?STR.map(x=>{const k=x.v>.2?"up":x.v<-.2?"down":"flat";return'<div class="sig"><span class="n">'+esc(x.n)+'</span><span class="t">'+esc(x.st)+'</span><span class="pill '+k+'">'+(x.v>.2?"BULLISH ":x.v<-.2?"BEARISH ":"NETRAL")+(x.v>.2||x.v<-.2?lab(x.v):"")+"</span></div>"}).join(""):'<span class="d">Belum ada pola chart, zona, atau struktur yang jelas di data ini.</span>';
 $("pt").innerHTML=found.length?found.map(x=>{const lb=x.s>=3?"KUAT":x.s>=2?"SEDANG":"LEMAH",when=x.age===0?(live?"Bar terakhir yang sudah tutup, belum terkonfirmasi.":"Bar terakhir, belum terkonfirmasi."):x.age+" bar lalu, "+(x.conf?"sudah terkonfirmasi.":"gagal konfirmasi.");
 return'<div class="sig"><span class="n">'+esc(x.n)+" · "+(x.d>0?"Bullish":"Bearish")+'</span><span class="t">'+when+'</span><span class="pill '+(x.d>0?"up":"down")+'">'+lb+"</span></div>"}).join(""):'<span class="d">Belum ada pola candle di 3 bar terakhir yang sudah tutup.</span>';
 $("sg").innerHTML=rows.map(r=>{const k=r[2]>.2?"up":r[2]<-.2?"down":"flat";return'<div class="sig"><span class="n">'+r[0]+'</span><span class="t">'+esc(r[1])+" · bobot "+r[3]+'</span><span class="pill '+k+'">'+(r[2]>.2?"NAIK":r[2]<-.2?"TURUN":"NETRAL")+"</span></div>"}).join("");
-draw(mf,ms,S,lv,F,mk,{fib:FB,ch:chn,zs:ZN.zs,fz:FZ,smc:SM,pi,faint:planOnly})}
+draw(mf,ms,S,lv,F,mk,{fib:FB,ch:chn,zs:ZN.zs,fz:FZ,smc:SM,pi,faint:planOnly,ce:CE,ceLast:cdr>0?CE.ls[L]:CE.ss[L]})}
 function draw(mf,ms,S,lv,F,mk,ex){const V=Math.min(bars.length,100),s0=bars.length-V,W=800,H=360,pr=76,pt=10,pb=22,pw=W-pr-4,vis=bars.slice(s0);
 const vals=[];vis.forEach(b=>vals.push(b.h,b.l));for(let i=s0;i<bars.length;i++){if(mf[i]!=null)vals.push(mf[i]);if(ms[i]!=null)vals.push(ms[i])}
 if(lv)vals.push(lv.sl,lv.tp1,lv.entry);
+if(ex.ceLast!=null)vals.push(ex.ceLast);
 let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.08||1e-6;lo-=pd;hi+=pd;
 const X=i=>4+(i+.5)*pw/V,Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),bw=Math.max(2,pw/V*.66);let s="";
 for(let i=0;i<5;i++){const y=pt+i*(H-pt-pb)/4;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--ln)"/><text x="'+(W-pr+4)+'" y="'+(y+3)+'">'+F(hi-(hi-lo)*i/4)+"</text>"}
@@ -422,6 +465,9 @@ vis.forEach((b,i)=>{const col=b.c>=b.o?"var(--up)":"var(--down)",x=X(i).toFixed(
 s+='<g'+(i==V-1?' class="lv"':"")+'><line x1="'+x+'" x2="'+x+'" y1="'+Y(b.h).toFixed(1)+'" y2="'+Y(b.l).toFixed(1)+'" stroke="'+col+'"/><rect x="'+(x-bw/2).toFixed(1)+'" y="'+Y(Math.max(b.o,b.c)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,Math.abs(Y(b.o)-Y(b.c))).toFixed(1)+'" fill="'+col+'"/></g>'});
 const path=(a,col)=>{let d="";for(let i=s0;i<bars.length;i++)if(a[i]!=null)d+=(d&&a[i-1]!=null&&i>s0?"L":"M")+X(i-s0).toFixed(1)+" "+Y(a[i]).toFixed(1);return'<path d="'+d+'" stroke="'+col+'" stroke-width="1.6" fill="none"/>'};
 s+=path(ms,"var(--m2)")+path(mf,"var(--m1)");
+if(ex.ce){const C=ex.ce,v=i=>C.d[i]>0?C.ls[i]:C.ss[i];
+for(let i=s0+1;i<bars.length;i++){const a=v(i-1),b=v(i);if(C.d[i]!==C.d[i-1]||a<lo||a>hi||b<lo||b>hi)continue;
+s+='<line x1="'+X(i-1-s0).toFixed(1)+'" x2="'+X(i-s0).toFixed(1)+'" y1="'+Y(a).toFixed(1)+'" y2="'+Y(b).toFixed(1)+'" stroke="'+(C.d[i]>0?"#d99a00":"#c2339b")+'" stroke-width="2.2"/>'}}
 S.slice(s0).forEach((q,i)=>s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(q.s).toFixed(1)+'" r="1.5" fill="'+(q.bull?"var(--up)":"var(--down)")+'" opacity=".7"/>');
 if(ex.fib){const f=ex.fib,xa=X(Math.max(0,Math.min(f.e.i,f.s.i)-s0));[.382,.5,.618,.786].forEach(l2=>{const p=f.dir>0?f.hi-f.sz*l2:f.lo+f.sz*l2;if(p<lo||p>hi)return;
 s+='<line x1="'+xa.toFixed(1)+'" x2="'+(W-pr)+'" y1="'+Y(p).toFixed(1)+'" y2="'+Y(p).toFixed(1)+'" stroke="var(--mu)" stroke-dasharray="2 3" opacity=".7"/><text x="'+(W-pr-26)+'" y="'+(Y(p)-2).toFixed(1)+'" style="font-size:9px">'+l2+"</text>"})}
@@ -436,7 +482,7 @@ const op=ex.faint?' opacity=".6"':"";
 const hl=(v,col,lab,dash)=>'<line x1="0" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="'+col+'" stroke-width="1.4"'+(dash?' stroke-dasharray="6 4"':"")+op+'/><text x="'+(W-pr+4)+'" y="'+(Y(v)-3).toFixed(1)+'" style="fill:'+col+';font-weight:700"'+op+'>'+lab+" "+F(v)+"</text>";
 if(lv)s+=hl(lv.sl,"var(--down)","SL",1)+hl(lv.tp1,"var(--up)","TP1",1)+hl(lv.tp2,"var(--up)","TP2",1)+hl(lv.entry,"var(--ac)","IN",0);
 const lc=bars[bars.length-1].c;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+Y(lc).toFixed(1)+'" y2="'+Y(lc).toFixed(1)+'" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><rect x="'+(W-pr+1)+'" y="'+(Y(lc)-8).toFixed(1)+'" width="'+(pr-2)+'" height="16" rx="3" fill="var(--fg)"/><text x="'+(W-pr+5)+'" y="'+(Y(lc)+4).toFixed(1)+'" style="fill:var(--bg);font-weight:700">'+F(lc)+"</text>";
-$("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, SAR, pola, zona, FVG, Fibonacci, entry, stop loss dan take profit">'+s+"</svg>"}
+$("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, Chandelier Exit, SAR, pola, zona, FVG, Fibonacci, entry, stop loss dan take profit">'+s+"</svg>"}
 function notify(title,body,k){logs.unshift({k,title,body,t:new Date().toLocaleTimeString("id-ID")});logs=logs.slice(0,15);
 $("lg").innerHTML=logs.map(l=>'<div><b class="'+l.k+'">'+l.title+'</b> <span class="d">'+l.t+"</span><br>"+esc(l.body)+"</div>").join("");
 const bn=$("bn");bn.className=k;bn.innerHTML="<b>"+title+"</b>"+esc(body);bn.hidden=false;clearTimeout(bnT);bnT=setTimeout(()=>bn.hidden=true,20000);
@@ -462,14 +508,14 @@ if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);s
 catch(e){const cd=e&&e.code;st.textContent="Gagal: "+(cd==="server_not_connected"||cd==="selection_required"?"Twelve Data belum tersambung. Tambahkan di Settings > Connectors di claude.ai.":cd==="needs_reauth"?"Sambungan Twelve Data kedaluwarsa. Sambungkan ulang di Settings > Connectors.":cd==="approval_required"||cd==="consent_required"||cd==="not_in_manifest"?"Izin Twelve Data belum diberikan. Tekan tombol lagi dan pilih Izinkan.":cd==="rate_limited"||cd==="server_unavailable"||cd==="upstream_error"?(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))?"Izin konektor Twelve Data untuk halaman ini belum dikonfirmasi. Tekan Atur izin konektor (atau menu titik tiga > Permissions), izinkan, lalu coba lagi.":"Twelve Data sedang sibuk atau kena batas permintaan ("+cd+"). "+String(e.message||"").slice(0,140)):(e.message||e));if(["server_not_connected","selection_required","needs_reauth","approval_required","consent_required","not_in_manifest","blocked_by_policy"].includes(cd)||(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))))$("au").checked=false,setAuto();if(String(e.message).includes("API key"))$("au").checked=false,setAuto()}
 busy=false;$("fe").disabled=false}
 function setAuto(){clearInterval(timer);timer=null;if($("au").checked&&$("src").value!=="man")timer=setInterval(()=>{if(!document.hidden)fetchLive()},+$("iv").value*1000)}
-function reset(){active=null;lastV=null;lastP=null;lastS=[]}
+function reset(){active=null;lastV=null;lastP=null;lastS=[];lastCE=null;lastPC=false}
 function setSrc(){const m=$("src").value==="man";$("mb").hidden=!m;$("lvb").hidden=m;$("kb").hidden=$("src").value!=="td";$("go").hidden=!m;$("sym").value=$("src").value==="bin"?"BTCUSDT":"EUR/USD";$("au").checked=false;setAuto();reset();
 $("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung. Aktifkan notifikasi supaya sinyal berbunyi."}
 $("src").onchange=setSrc;["sym","tf","md"].forEach(i=>$(i).addEventListener("change",reset));
-$("tf").addEventListener("change",()=>{const f=["M1","M5"].includes($("tf").value);$("md").value=f?"c":"n";$("mf").value=f?9:20;$("ms").value=f?21:50;if(bars.length&&$("src").value!=="man")fetchLive()});
+$("tf").addEventListener("change",()=>{const f=["M1","M5"].includes($("tf").value);$("md").value=f?"c":"n";$("mf").value=f?9:20;$("ms").value=f?21:50;$("cp").value=f?10:22;$("cm").value=f?2.5:3;if(bars.length&&$("src").value!=="man")fetchLive()});
 $("pm").onclick=async()=>{try{const p=await claude.use("permissions");if(!p)throw 0;await p.request(["mcp:Twelve Data"]);await p.manage()}catch(e){$("st").textContent="Buka menu titik tiga (⋮) di pojok atas halaman ini, pilih Permissions, lalu izinkan Twelve Data."}};
 $("fe").onclick=fetchLive;$("au").onchange=()=>{setAuto();if($("au").checked)fetchLive()};$("iv").onchange=setAuto;
-$("go").onclick=()=>run(false);["mf","ms","nb","md"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
+$("go").onclick=()=>run(false);["mf","ms","nb","md","cp","cm","pos","pe","pl","eq","rk"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
 function gen(dr,nz,seed,st){let x=seed;const r=()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296-.5};let p=st,o=[];for(let i=0;i<120;i++){const op=p;p+=dr+r()*nz*2;const h=Math.max(op,p)+Math.abs(r())*nz,l=Math.min(op,p)-Math.abs(r())*nz;o.push(op.toFixed(5)+" "+h.toFixed(5)+" "+l.toFixed(5)+" "+p.toFixed(5))}return o.join("\n")}
 $("xd").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(-.0009,.0035,7,1.2);run(false)};
 $("xu").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(.0009,.0035,11,1.02);run(false)};
