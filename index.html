@@ -1,297 +1,218 @@
 <!DOCTYPE html>
-<html lang="id"><head>
-<meta charset="UTF-8">
+<html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070812">
-<title>WA CHANNEL BOOSTER</title>
+<title>Deteksi Tren</title>
 <style>
-:root{--bg:#070812;--panel:#0e1020;--panel2:#141733;--line:#252a4a;--tx:#eef0ff;--mu:#8e94b8;--a:#8b5cf6;--a2:#22d3ee;--ok:#34d399;--err:#fb7185;--warn:#fbbf24;--grad:linear-gradient(135deg,#8b5cf6 0%,#6366f1 50%,#22d3ee 100%)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;
-background:radial-gradient(700px 420px at 85% -5%,rgba(139,92,246,.28),transparent 60%),radial-gradient(600px 400px at -10% 25%,rgba(34,211,238,.14),transparent 60%),var(--bg);background-attachment:fixed}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:rgba(7,8,18,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--grad);display:grid;place-items:center;font-weight:900;color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.45)}
-.brand{font-weight:800;letter-spacing:.6px}.brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pill{margin-left:auto;font:600 11px ui-monospace,monospace;letter-spacing:1.5px;padding:8px 12px;border:1px solid var(--line);border-radius:99px;color:var(--mu);display:flex;align-items:center;gap:8px;background:rgba(20,23,51,.6)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.off{background:var(--err);box-shadow:0 0 10px var(--err)}
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(10,11,26,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
-.bn{background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;font-size:11px;font-weight:700;cursor:pointer}
-.bn i{font-style:normal;font-size:18px;width:44px;height:28px;border-radius:14px;display:grid;place-items:center}
-.bn.on{color:var(--tx)}.bn.on i{background:var(--grad);color:#fff}
-main{max-width:760px;margin:0 auto;padding:22px 16px 110px}
-.eyebrow{font:600 12px ui-monospace,monospace;letter-spacing:3px;color:var(--a2);text-transform:uppercase}
-h1{font-size:30px;margin:6px 0 8px;letter-spacing:-.5px}h2{font-size:18px;margin:0 0 14px}
-.sub{color:var(--mu);line-height:1.6;margin:0 0 20px}
-.card{background:linear-gradient(180deg,rgba(26,30,66,.7),rgba(14,16,32,.85));border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.hero{border-radius:26px;padding:24px;margin-bottom:18px;border:1px solid #3b3470;background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(34,211,238,.1)),var(--panel)}
-.hero h1{margin-top:0}
-.chipinfo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.badge{font:600 12px ui-monospace,monospace;padding:7px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(7,8,18,.5);color:var(--mu)}
-.badge.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}.badge.no{color:var(--warn);border-color:rgba(251,191,36,.4)}
-label{display:block;font-weight:700;font-size:14px;margin:16px 0 8px}
-input[type=text],input[type=password],input[type=number],select{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:#080918;color:var(--tx);font-size:16px;outline:none}
-input:focus,select:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(139,92,246,.2)}
-.btn{display:block;width:100%;padding:16px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-weight:800;font-size:16px;cursor:pointer;margin-top:14px;box-shadow:0 8px 22px rgba(99,102,241,.35)}
-.btn:active{transform:scale(.98)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx);box-shadow:none}.btn:disabled{opacity:.4}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1;min-width:150px}
-.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.chip{padding:13px 0;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);font-weight:700;cursor:pointer}
-.hint{color:var(--mu);font-size:14px;line-height:1.6;margin-top:12px}
-.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-bottom:6px}
-.stat{padding:16px;border-radius:18px;border:1px solid var(--line);background:rgba(20,23,51,.7)}
-.stat b{display:block;font-size:24px;margin-top:6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:break-all}
-.msg{font:13px ui-monospace,monospace;margin-top:10px;word-break:break-word;line-height:1.5}.msg.ok{color:var(--ok)}.msg.err{color:var(--err)}
-.sum{display:flex;justify-content:space-between;align-items:center;padding:16px;border-radius:16px;border:1px solid var(--line);background:#080918;margin-top:16px}
-.sum b{font-size:22px;color:var(--a2)}
-.hi{padding:12px 0;border-bottom:1px solid var(--line)}.hi:last-child{border:0}
-.hi .t{font-weight:700;word-break:break-all}.hi small{display:block;color:var(--mu);font:12px ui-monospace,monospace;margin-top:4px;line-height:1.5;white-space:pre-wrap;word-break:break-all}
-.copy{margin:8px 6px 0 0;border:1px solid var(--line);background:rgba(139,92,246,.15);color:var(--tx);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:700}
-pre{background:#080918;border:1px solid var(--line);border-radius:14px;padding:14px;font:12px ui-monospace,monospace;color:var(--mu);overflow:auto;margin:14px 0 0;white-space:pre-wrap;word-break:break-word;max-height:240px}
-.page{display:none}.page.on{display:block}
+:root{--bg:#f3f6f8;--sf:#fff;--s2:#e9eff3;--fg:#11202b;--mu:#546674;--ln:#d3dde4;--ac:#0b7a75;--af:#fff;--m1:#7a4fd0;--m2:#c2570c;--up:#14804a;--down:#b3261e;--fl:#6b7a86;--ub:#e3f3ea;--db:#f9e4e2;--fb:#e9eff3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c161d;--sf:#13222c;--s2:#1b2e3a;--fg:#e6eef3;--mu:#93a7b5;--ln:#28404f;--ac:#3fc1b8;--af:#06201e;--m1:#b69cf5;--m2:#f19a4f;--up:#4cc58a;--down:#f0786f;--fl:#93a7b5;--ub:#12301f;--db:#3a1a18;--fb:#1b2e3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c161d;--sf:#13222c;--s2:#1b2e3a;--fg:#e6eef3;--mu:#93a7b5;--ln:#28404f;--ac:#3fc1b8;--af:#06201e;--m1:#b69cf5;--m2:#f19a4f;--up:#4cc58a;--down:#f0786f;--fl:#93a7b5;--ub:#12301f;--db:#3a1a18;--fb:#1b2e3a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(20px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:0}h2{font-size:1.05rem;margin:0 0 8px}
+.sub{color:var(--mu);margin:4px 0 0;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.p{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.res{display:flex;flex-direction:column;gap:16px;min-width:0}
+label{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px}
+textarea{min-height:150px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12.5px;color:var(--mu);margin:0}
+.bt{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border-radius:6px;padding:8px 12px;cursor:pointer;border:1px solid var(--ln);background:var(--s2);color:var(--fg)}
+button.pr{background:var(--ac);color:var(--af);border-color:var(--ac)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.ck{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:500;color:var(--fg);margin:0}
+.ck input{width:auto}
+.err{color:var(--down);font-weight:500;margin:0}
+.vd{border-radius:10px;padding:16px;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px}
+.vd.up{background:var(--ub)}.vd.down{background:var(--db)}.vd.flat{background:var(--fb)}
+.vd .k{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
+.vd .big{font-size:clamp(2rem,7vw,2.8rem);font-weight:800;line-height:1.1}
+.d{color:var(--mu)}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--fl)}
+.lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:6px 0}
+.lvs div{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+.lvs small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--mu)}
+.lvs b{font-variant-numeric:tabular-nums;font-size:1.05rem}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:center}
+.sig:last-child{border:0}.sig .n{font-weight:600}.sig .t{color:var(--mu);font-size:13px;grid-column:1}
+.pill{grid-row:1/span 2;grid-column:2;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pill.up{background:var(--ub)}.pill.down{background:var(--db)}.pill.flat{background:var(--fb)}
+.ch{width:100%;overflow-x:auto}
+svg{width:100%;min-width:560px;height:auto;display:block}
+svg text{fill:var(--mu);font-size:10.5px}
+@keyframes bl{50%{opacity:.35}}
+.lv{animation:bl 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.lv{animation:none}}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mu);margin-top:8px}
+.lg i{display:inline-block;width:16px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+#bn{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:9;max-width:min(560px,94vw);padding:12px 16px;border-radius:10px;border:2px solid;background:var(--sf);box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer}
+#bn.up{border-color:var(--up)}#bn.down{border-color:var(--down)}#bn.flat{border-color:var(--fl)}
+#bn b{display:block}
+.lgl{font-size:13.5px}.lgl div{padding:7px 0;border-bottom:1px solid var(--ln)}.lgl div:last-child{border:0}
+.note{font-size:12.5px;color:var(--mu);margin:0}
 </style></head><body>
-<header class="top">
-  <div class="logo">W</div><div class="brand">WA <b>BOOSTER</b></div>
-  <div class="pill"><span class="dot" id="dot"></span><span id="conn">CEK...</span></div>
-</header>
-
-<main>
-<section class="page on" id="p-home">
-  <div class="hero">
-    <div class="eyebrow">Dashboard</div>
-    <h1>Halo, Creator.</h1>
-    <p class="sub" style="margin:0">Tambah views dan followers saluran WhatsApp-mu langsung dari browser.</p>
-    <div class="chipinfo"><span class="badge" id="bKey">Kunci: -</span><span class="badge" id="bSvc">Layanan: -</span><span class="badge" id="bBe">Backend: -</span></div>
-  </div>
-  <div class="grid">
-    <div class="stat"><span class="sub" style="margin:0">Saldo provider</span><b id="sBal">-</b></div>
-    <div class="stat"><span class="sub" style="margin:0">Pesanan sesi ini</span><b id="sCnt">0</b></div>
-  </div>
-  <div class="row"><button class="btn" data-go="order">⇧ Pesan Views</button><button class="btn ghost" id="refBal">↻ Cek Saldo</button></div>
-  <div class="card" style="margin-top:18px"><h2>Riwayat Pesanan</h2><div id="hist"></div></div>
+<div id="bn" hidden></div>
+<div class="wrap">
+<header><h1>Deteksi Tren</h1>
+<p class="sub">Tempel harga atau ambil harga langsung, lalu tren naik, turun, atau sideways dihitung dari lima sinyal: dua rata-rata bergerak, ADX, Parabolic SAR, dan regresi. Grafik candlestick ikut bergerak mengikuti data, dan notifikasi BUY atau SELL lengkap dengan entry, stop loss, dan take profit.</p></header>
+<div class="grid">
+<section class="p" aria-label="Input data">
+<div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
+<div><label for="sym">Pasangan (EUR/USD atau BTCUSDT)</label><input id="sym" value="EUR/USD" maxlength="14" autocapitalize="characters"></div>
+<div class="row"><div><label for="tf">Timeframe</label><select id="tf"><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
+<div><label for="nb">Jumlah bar</label><input id="nb" type="number" min="30" max="500" value="150"></div></div>
+<div id="kb" hidden><label for="key">API key Twelve Data</label><input id="key" type="password" autocomplete="off" placeholder="tempel API key gratismu"><p class="hint">Disimpan hanya di browsermu (localStorage), tidak dikirim ke mana pun selain twelvedata.com.</p></div>
+<div id="lvb" hidden>
+<button class="pr" id="fe">Ambil harga langsung</button>
+<label class="ck"><input type="checkbox" id="au"> Segarkan otomatis</label>
+<div><label for="iv">Interval segarkan</label><select id="iv"><option value="15">15 detik</option><option value="30">30 detik</option><option value="60" selected>1 menit</option></select></div>
+<button id="nt">Aktifkan notifikasi + suara</button>
+<button id="pm">Atur izin konektor</button></div>
+<p class="hint" id="st">Pilih sumber data. Mode manual tidak butuh internet.</p>
+<div id="mb"><label for="dt">Data harga (satu bar per baris)</label><textarea id="dt" spellcheck="false"></textarea>
+<p class="hint">Boleh 1 kolom (Close), 3 kolom (High Low Close), atau 4 kolom (Open High Low Close). Pisahkan dengan spasi, tab, atau koma. Tanggal dan jam di depan baris diabaikan. Pakai titik untuk desimal. Minimal 30 bar.</p>
+<div style="margin-top:8px"><label for="od">Urutan data</label><select id="od"><option value="a">Terlama dulu</option><option value="d">Terbaru dulu</option></select></div></div>
+<div class="row"><div><label for="mf">MA cepat</label><input id="mf" type="number" min="2" max="200" value="20"></div><div><label for="ms">MA lambat</label><input id="ms" type="number" min="3" max="400" value="50"></div></div>
+<div class="bt"><button class="pr" id="go">Analisis</button><button id="xd">Contoh turun</button><button id="xu">Contoh naik</button></div>
+<p class="err" id="er"></p>
 </section>
-
-<section class="page" id="p-order">
-  <div class="eyebrow">Saluran WhatsApp</div>
-  <h1>Pesan Views</h1>
-  <p class="sub">Tempel link saluran, pilih jumlah, lalu kirim.</p>
-  <div class="card">
-    <label style="margin-top:0">Layanan</label>
-    <select id="svc"></select>
-    <div class="hint" id="svcInfo"></div>
-    <label>Link Saluran WhatsApp</label>
-    <input type="text" id="lnk" placeholder="https://whatsapp.com/channel/..." autocapitalize="off" autocomplete="off">
-    <div class="hint">Salin dari: Saluran → Bagikan → Salin link. Saluran harus publik.</div>
-    <label>Jumlah</label>
-    <div class="chips" id="qc"></div>
-    <input type="number" id="qty" inputmode="numeric" placeholder="atau ketik jumlah sendiri" style="margin-top:10px">
-    <div class="sum"><span>Estimasi biaya</span><b id="est">0</b></div>
-    <button class="btn" id="go">⇧ Kirim Pesanan</button>
-    <div class="msg" id="mO"></div>
-  </div>
-</section>
-
-<section class="page" id="p-settings">
-  <div class="eyebrow">Akun</div>
-  <h1>Settings</h1>
-  <div class="card">
-    <h2>Backend</h2>
-    <label style="margin-top:0">URL Worker Cloudflare</label>
-    <input type="text" id="be" placeholder="https://nama.akun.workers.dev" autocapitalize="off" autocomplete="off">
-    <button class="btn" id="saveB">Simpan &amp; Tes</button>
-    <div class="msg" id="mB"></div>
-  </div>
-  <div class="card">
-    <h2>Kunci Akses</h2>
-    <p class="sub" style="margin:0 0 6px">Sama dengan variable SECRET di Cloudflare. Disimpan di browser ini saja.</p>
-    <input type="password" id="key" placeholder="Tempel kunci akses" autocomplete="off">
-    <div class="hint" id="keyHint"></div>
-    <button class="btn" id="saveK">Cek &amp; Simpan</button>
-    <button class="btn ghost" id="delK">Hapus Kunci</button>
-    <div class="msg" id="mK"></div>
-  </div>
-  <div class="card">
-    <h2>Layanan</h2>
-    <p class="sub" style="margin:0 0 6px">Ambil daftar layanan dari panel SMM, lalu pilih yang untuk WhatsApp Channel.</p>
-    <button class="btn ghost" id="loadS">⇩ Muat Layanan</button>
-    <select id="svcSet" style="margin-top:12px;display:none"></select>
-    <button class="btn" id="saveS" style="display:none">Simpan Layanan</button>
-    <div class="msg" id="mS"></div>
-  </div>
-  <div class="card"><h2>Log</h2><pre id="log">(kosong)</pre><button class="btn ghost" id="copyLog">Salin log</button></div>
-</section>
-</main>
-
-<nav class="bnav">
-  <button class="bn on" data-p="home"><i>◈</i>Home</button>
-  <button class="bn" data-p="order"><i>⇧</i>Pesan</button>
-  <button class="bn" data-p="settings"><i>⚙</i>Settings</button>
-</nav>
-
+<div class="res">
+<section class="vd flat" id="vd"></section>
+<section class="p"><h2>Grafik candlestick</h2><div class="ch" id="ch"></div>
+<div class="lg"><span><i style="border-color:var(--m1)"></i>MA cepat</span><span><i style="border-color:var(--m2)"></i>MA lambat</span><span><i style="border-color:var(--ac)"></i>Entry</span><span><i style="border-color:var(--down)"></i>Stop loss</span><span><i style="border-color:var(--up)"></i>Take profit</span><span>● Parabolic SAR</span></div></section>
+<section class="p"><h2>Rincian sinyal</h2><div id="sg"></div></section>
+<section class="p"><h2>Log notifikasi</h2><div class="lgl" id="lg"><span class="d">Belum ada notifikasi.</span></div></section>
+</div></div>
+<p class="note">Sinyal indikator dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan kurang andal di pasar sideways. Ini alat bantu baca arah, bukan saran beli atau jual. Level entry, stop loss, dan take profit adalah hitungan mekanis (ATR dan swing terakhir), selalu sesuaikan dengan manajemen risikomu.</p>
+</div>
 <script>
-var $=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))};
-var LS={
-  get:function(k,d){try{var v=localStorage.getItem('wa_'+k);return v===null?(d||''):v}catch(e){return d||''}},
-  set:function(k,v){try{localStorage.setItem('wa_'+k,v)}catch(e){}},
-  del:function(k){try{localStorage.removeItem('wa_'+k)}catch(e){}}
-};
-var logs=[],cnt=0,cur='IDR';
-function log(m){logs.push(new Date().toLocaleTimeString()+'  '+m);if(logs.length>60)logs.shift();$('#log').textContent=logs.join('\n')}
-$('#copyLog').onclick=function(){try{navigator.clipboard.writeText(logs.join('\n'))}catch(e){}};
-function msg(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'err')}
-function normUrl(u){u=u.trim().replace(/\/+$/,'');if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return u}
-
-function go(p){
-  $$('.page').forEach(function(e){e.classList.toggle('on',e.id==='p-'+p)});
-  $$('.bn').forEach(function(e){e.classList.toggle('on',e.dataset.p===p)});
-  if(p==='home'){badges();bal()}
-  if(p==='order')fillSvc();
-  if(p==='settings')loadSettings();
-  scrollTo(0,0);
-}
-$$('[data-p]').forEach(function(b){b.onclick=function(){go(b.dataset.p)}});
-$$('[data-go]').forEach(function(b){b.onclick=function(){go(b.dataset.go)}});
-
-function base(){
-  var u=LS.get('be').trim().replace(/\/+$/,'');
-  if(u)return u;
-  return /github\.io$/i.test(location.hostname)?'':location.origin;
-}
-async function api(path,body){
-  var b=base();
-  if(!b)throw new Error('Isi URL Worker di Settings dulu.');
-  var o={headers:{'x-access-key':LS.get('key'),'content-type':'application/json'}};
-  if(body){o.method='POST';o.body=JSON.stringify(body)}
-  var r;
-  try{r=await fetch(b+path,o)}catch(e){throw new Error('Tidak bisa terhubung ke backend. Cek URL Worker di Settings.')}
-  var t=await r.text(),j=null;try{j=JSON.parse(t)}catch(e){}
-  if(!r.ok)throw new Error((j&&j.error)||('HTTP '+r.status));
-  if(!j)throw new Error('Respons bukan JSON. Pastikan URL Worker benar.');
-  return j;
-}
-function setConn(ok,t){$('#dot').className='dot '+(ok?'on':'off');$('#conn').textContent=t}
-function badges(){
-  var k=!!LS.get('key'),s=LS.get('svc'),b=base();
-  var a=$('#bKey');a.textContent=k?'Kunci: tersimpan':'Kunci: belum ada';a.className='badge '+(k?'ok':'no');
-  var c=$('#bSvc');c.textContent=s?('Layanan: #'+s):'Layanan: belum dipilih';c.className='badge '+(s?'ok':'no');
-  var d=$('#bBe');d.textContent=b?'Backend: diset':'Backend: belum diisi';d.className='badge '+(b?'ok':'no');
-}
-async function bal(){
-  if(!base()){setConn(false,'BACKEND?');$('#sBal').textContent='-';return}
-  if(!LS.get('key')){setConn(false,'KUNCI?');$('#sBal').textContent='-';return}
-  try{
-    var j=await api('/api/balance');
-    cur=j.currency||'IDR';
-    $('#sBal').textContent=Number(j.balance).toLocaleString('id-ID')+' '+cur;
-    setConn(true,'CONNECTED');
-  }catch(e){setConn(false,'OFFLINE');$('#sBal').textContent='-';log('Saldo gagal: '+e.message)}
-}
-$('#refBal').onclick=bal;
-
-/* settings */
-function loadSettings(){
-  $('#be').value=LS.get('be');
-  var has=!!LS.get('key');
-  $('#key').placeholder=has?'••••••••• (tersimpan)':'Tempel kunci akses';
-  $('#keyHint').textContent=has?'✓ Kunci tersimpan di browser ini. Isi lagi hanya jika ingin menggantinya.':'Belum ada kunci tersimpan.';
-}
-$('#saveB').onclick=async function(){
-  var u=normUrl($('#be').value);LS.set('be',u);$('#be').value=u;
-  if(!u)return msg($('#mB'),'URL dikosongkan.',true);
-  msg($('#mB'),'Mengetes...',true);
-  try{
-    var r=await fetch(u+'/');var j=await r.json();
-    if(!j.ok)throw new Error('bukan backend WA Booster');
-    msg($('#mB'),'✓ Backend terhubung.',true);log('Backend OK: '+u);badges();bal();
-  }catch(e){msg($('#mB'),'✗ Tidak bisa terhubung. Cek URL Worker.',false);log('Backend gagal')}
-};
-$('#saveK').onclick=async function(){
-  var k=$('#key').value.trim();
-  if(!k)return msg($('#mK'),'Isi kunci dulu.',false);
-  var old=LS.get('key');LS.set('key',k);
-  try{await api('/api/ping');$('#key').value='';msg($('#mK'),'✓ Kunci valid dan disimpan.',true);log('Kunci tersimpan');loadSettings();badges();bal()}
-  catch(e){if(old)LS.set('key',old);else LS.del('key');msg($('#mK'),'✗ '+e.message,false)}
-};
-$('#delK').onclick=function(){LS.del('key');loadSettings();msg($('#mK'),'Kunci dihapus.',true);badges()};
-$('#loadS').onclick=async function(){
-  if(!LS.get('key'))return msg($('#mS'),'Simpan kunci akses dulu.',false);
-  msg($('#mS'),'Memuat layanan...',true);
-  try{
-    var j=await api('/api/services'),SV=j.services;
-    var f=SV.filter(function(s){return /whatsapp|saluran|channel/i.test(s.name+' '+s.category)});
-    var list=f.length?f:SV;
-    var sel=$('#svcSet');sel.innerHTML='';
-    list.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent='#'+s.id+' '+s.name+' — '+s.rate+'/1000';sel.appendChild(o)});
-    if(LS.get('svc'))sel.value=LS.get('svc');
-    sel.style.display='block';$('#saveS').style.display='block';
-    msg($('#mS'),(f.length?f.length+' layanan WhatsApp ditemukan.':'Tidak ada yang bertuliskan WhatsApp, menampilkan semua layanan ('+SV.length+').'),true);
-    LS.set('svcs',JSON.stringify(SV));
-  }catch(e){msg($('#mS'),'✗ '+e.message,false)}
-};
-$('#saveS').onclick=function(){
-  LS.set('svc',$('#svcSet').value);msg($('#mS'),'✓ Layanan tersimpan.',true);badges();
-};
-
-/* order */
-function svcObj(){
-  var id=LS.get('svc');if(!id)return null;
-  var all=[];try{all=JSON.parse(LS.get('svcs','[]'))}catch(e){}
-  return all.filter(function(s){return String(s.id)===String(id)})[0]||{id:id,name:'Layanan #'+id,rate:0,min:1,max:1000000};
-}
-function fillSvc(){
-  var s=svcObj(),sel=$('#svc');sel.innerHTML='';
-  if(!s){sel.innerHTML='<option>Belum dipilih (buka Settings)</option>';$('#svcInfo').textContent='';return}
-  var o=document.createElement('option');o.textContent=s.name;sel.appendChild(o);
-  $('#svcInfo').textContent='Min '+s.min+' · Max '+s.max+' · '+s.rate+' per 1000';
-  calc();
-}
-function calc(){
-  var s=svcObj(),q=parseInt($('#qty').value)||0;
-  $('#est').textContent=s?((Number(s.rate)*q/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' '+cur):'0';
-}
-[100,500,1000,5000].forEach(function(v){
-  var b=document.createElement('button');b.className='chip';b.textContent=v;
-  b.onclick=function(){$('#qty').value=v;calc()};$('#qc').appendChild(b);
-});
-$('#qty').oninput=calc;
-
-function hist(){try{return JSON.parse(LS.get('hist','[]'))}catch(e){return[]}}
-function saveH(h){LS.set('hist',JSON.stringify(h.slice(0,30)))}
-function renderHist(){
-  var box=$('#hist');box.innerHTML='';var h=hist();
-  if(!h.length){box.innerHTML='<div class="hint" style="margin:0">Belum ada pesanan.</div>';return}
-  h.forEach(function(e,i){
-    var d=document.createElement('div');d.className='hi';
-    var t=document.createElement('div');t.className='t';t.textContent='#'+e.id+' · '+e.qty+' views';d.appendChild(t);
-    var s=document.createElement('small');s.textContent=e.link+'\n'+e.at+(e.status?' · '+e.status:'');d.appendChild(s);
-    var b=document.createElement('button');b.className='copy';b.textContent='Cek status';
-    b.onclick=async function(){
-      b.textContent='...';
-      try{
-        var j=await api('/api/status?id='+encodeURIComponent(e.id));
-        var hh=hist();hh[i].status=j.status+' · sisa '+j.remains;saveH(hh);renderHist();
-      }catch(err){b.textContent='✗ '+err.message}
-    };
-    d.appendChild(b);box.appendChild(d);
-  });
-}
-$('#go').onclick=async function(){
-  var el=$('#mO'),s=svcObj(),link=$('#lnk').value.trim(),qty=parseInt($('#qty').value);
-  if(!base())return msg(el,'Isi URL Worker di Settings dulu.',false);
-  if(!LS.get('key'))return msg(el,'Simpan kunci akses di Settings dulu.',false);
-  if(!s)return msg(el,'Pilih layanan di Settings dulu.',false);
-  if(!/^https:\/\/(www\.)?whatsapp\.com\/channel\//.test(link))return msg(el,'Link harus link saluran WhatsApp.',false);
-  if(!qty||qty<Number(s.min)||qty>Number(s.max))return msg(el,'Jumlah harus '+s.min+' - '+s.max+'.',false);
-  var btn=$('#go');btn.disabled=true;msg(el,'Mengirim pesanan...',true);
-  try{
-    var j=await api('/api/order',{service:s.id,link:link,qty:qty});
-    var h=hist();h.unshift({id:j.order,link:link,qty:qty,at:new Date().toLocaleString(),status:'Pending'});saveH(h);
-    cnt++;$('#sCnt').textContent=cnt;renderHist();
-    msg(el,'✓ Pesanan terkirim. Order ID: '+j.order,true);log('Order '+j.order+' · '+qty);
-    $('#lnk').value='';$('#qty').value='';calc();
-  }catch(e){msg(el,'✗ '+e.message,false);log('Order gagal: '+e.message)}
-  btn.disabled=false;
-};
-
-loadSettings();badges();renderHist();bal();
-</script>
-</body></html>
+const $=id=>document.getElementById(id);
+const TF={M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
+let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,timer=null,busy=false,logs=[],bnT=null,ac=null;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function parse(t){const r=[];let pc=null;for(const ln of t.split(/\r?\n/)){const n=ln.split(/[\s,;]+/).filter(x=>/^-?\d+(\.\d+)?$/.test(x)).map(Number);if(!n.length)continue;let o,h,l,c;
+if(n.length>=4)[o,h,l,c]=n.slice(-4);else if(n.length>=3){[h,l,c]=n.slice(-3);o=pc==null?c:pc}else{c=n[n.length-1];o=pc==null?c:pc;h=Math.max(o,c);l=Math.min(o,c)}
+h=Math.max(h,l,o,c);l=Math.min(h,l,o,c);r.push({t:r.length,o,h,l,c});pc=c}return r}
+function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y)/n)}
+function adx(d,n=14){const tr=[],p=[],m=[];for(let i=1;i<d.length;i++){const u=d[i].h-d[i-1].h,w=d[i-1].l-d[i].l;p.push(u>w&&u>0?u:0);m.push(w>u&&w>0?w:0);tr.push(Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c)))}
+const S=a=>a.slice(0,n).reduce((x,y)=>x+y,0);let A=S(tr),P=S(p),M=S(m),dx=[],pi=0,mi=0;
+for(let i=n;i<=tr.length;i++){if(i>n){A+=tr[i-1]-A/n;P+=p[i-1]-P/n;M+=m[i-1]-M/n}const a=A||1e-12;pi=100*P/a;mi=100*M/a;dx.push(100*Math.abs(pi-mi)/((pi+mi)||1))}
+const k=Math.min(n,dx.length);let ax=dx.slice(0,k).reduce((x,y)=>x+y,0)/k;for(let i=k;i<dx.length;i++)ax=(ax*(n-1)+dx[i])/n;return{adx:ax,pdi:pi,mdi:mi,atr:A/n}}
+function sar(d){let bull=d[1].c>=d[0].c,ep=bull?d[0].h:d[0].l,s=bull?d[0].l:d[0].h,af=.02;const o=[{s,bull}];
+for(let i=1;i<d.length;i++){s=s+af*(ep-s);const q=d[i-2]||d[i-1];
+if(bull){s=Math.min(s,d[i-1].l,q.l);if(d[i].l<s){bull=false;s=ep;ep=d[i].l;af=.02}else if(d[i].h>ep){ep=d[i].h;af=Math.min(af+.02,.2)}}
+else{s=Math.max(s,d[i-1].h,q.h);if(d[i].h>s){bull=true;s=ep;ep=d[i].h;af=.02}else if(d[i].l<ep){ep=d[i].l;af=Math.min(af+.02,.2)}}
+o.push({s,bull})}return o}
+function reg(c){const k=Math.min(30,c.length),y=c.slice(-k),mx=(k-1)/2,my=y.reduce((a,b)=>a+b)/k;let xy=0,xx=0,yy=0;y.forEach((v,i)=>{xy+=(i-mx)*(v-my);xx+=(i-mx)**2;yy+=(v-my)**2});const b=xy/xx;return{b,k,r2:yy?xy*xy/(xx*yy):0,pct:100*b*(k-1)/my}}
+const sg=v=>v>0?1:v<0?-1:0;
+function fmtT(t){if(t<1e9)return"";const d=new Date(t);return d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}
+function levels(side,last,atr){const sw=bars.slice(-10);let dist;
+if(side==="BUY")dist=last-(Math.min(...sw.map(x=>x.l))-.2*atr);else dist=(Math.max(...sw.map(x=>x.h))+.2*atr)-last;
+dist=cl(dist,atr,3*atr);const k=side==="BUY"?1:-1;return{side,entry:last,sl:last-k*dist,tp1:last+k*1.5*dist,tp2:last+k*3*dist,dist}}
+function run(live){
+const er=$("er");er.textContent="";
+if(!live&&$("src").value==="man"){bars=parse($("dt").value);if($("od").value==="d")bars.forEach((b,i)=>b.t=i),bars.reverse(),bars.forEach((b,i)=>b.t=i)}
+const nb=cl(+$("nb").value||150,30,500);if(bars.length>nb)bars=bars.slice(-nb);
+if(bars.length<30){er.textContent="Data kurang: minimal 30 bar, terbaca "+bars.length+".";return}
+const f=cl(+$("mf").value||20,2,200),s=Math.max(f+1,+$("ms").value||50),c=bars.map(b=>b.c),L=c.length-1,last=c[L];
+const dec=last<1?5:last<10?5:last<1000?3:2,F=v=>v.toFixed(dec);
+const mf=sma(c,f),ms=sma(c,s),A=adx(bars),S=sar(bars),R=reg(c),hs=ms[L]!=null;
+const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "+F(mf[L]),mf[L]==null?0:sg(last-mf[L])],
+["MA"+f+" vs MA"+s,hs?F(mf[L])+" / "+F(ms[L]):"data kurang",hs?sg(mf[L]-ms[L]):0],
+["ADX (14)","ADX "+A.adx.toFixed(1)+", +DI "+A.pdi.toFixed(1)+", -DI "+A.mdi.toFixed(1),A.adx>=20?sg(A.pdi-A.mdi):0],
+["Parabolic SAR","SAR "+F(S[L].s)+(S[L].bull?" (di bawah harga)":" (di atas harga)"),S[L].bull?1:-1],
+["Regresi "+R.k+" bar","Perubahan "+(R.pct>0?"+":"")+R.pct.toFixed(2)+"%, R² "+R.r2.toFixed(2),R.r2>=.5?sg(R.b):0]];
+const sc=rows.reduce((a,r)=>a+r[2],0);
+const trend=Math.abs(sc)<3||(A.adx<18&&Math.abs(sc)<5)?"SIDEWAYS":sc>0?"NAIK":"TURUN";
+let act="TUNGGU",cls="flat";
+if(trend==="NAIK"&&A.adx>=20){act="BUY";cls="up"}else if(trend==="TURUN"&&A.adx>=20){act="SELL";cls="down"}
+const sym=esc($("sym").value||"Instrumen"),tfl=$("src").value==="man"?"":" "+$("tf").value;
+let ev=[];
+if(live&&active){let k=active.side==="BUY"?1:-1;
+for(const b of bars){if(b.t<=active.t)continue;
+const slHit=k>0?b.l<=active.sl:b.h>=active.sl;
+if(slHit&&(!active.tp1hit||b.t>active.tpT)){ev.push([active.tp1hit?"flat":"down",active.tp1hit?"Keluar di titik masuk "+sym:"STOP LOSS kena "+sym,active.tp1hit?"Sisa posisi tertutup di entry "+F(active.entry)+" (tanpa rugi, TP1 sudah diambil).":"Harga menyentuh SL "+F(active.sl)+". Tutup posisi "+active.side+" sekarang."]);active=null;break}
+if(!active.tp1hit&&(k>0?b.h>=active.tp1:b.l<=active.tp1)){active.tp1hit=true;active.tpT=b.t;active.sl=active.entry;ev.push(["up","TP1 tercapai "+sym,"Ambil sebagian profit di "+F(active.tp1)+", geser stop loss ke entry "+F(active.entry)+"."])}
+if(active.tp1hit&&(k>0?b.h>=active.tp2:b.l<=active.tp2)){ev.push(["up","TP2 tercapai "+sym,"Target akhir "+F(active.tp2)+" kena. Tutup sisa posisi dan ambil untung."]);active=null;break}}}
+let lv=act!=="TUNGGU"?levels(act,last,A.atr):null;
+if(live){
+if(act!=="TUNGGU"&&lastV!==act){if(active&&active.side!==act){ev.push(["flat","Sinyal berbalik "+sym,"Sinyal "+act+" muncul, tutup posisi "+active.side+" sebelumnya."]);active=null}
+if(!active){active=Object.assign({t:bars[L].t,tp1hit:false,tpT:0},lv);
+ev.push([cls,act+" "+sym+tfl,"Entry "+F(lv.entry)+" · Stop loss "+F(lv.sl)+" · TP1 "+F(lv.tp1)+" · TP2 "+F(lv.tp2)])}}
+else if(act==="TUNGGU"&&lastV&&lastV!=="TUNGGU"&&!active)ev.push(["flat","Sinyal hilang "+sym,"Kondisi berubah jadi TUNGGU. Jangan buka posisi baru."]);
+lastV=act;if(active)lv=active}
+ev.forEach(e=>notify(e[1],e[2],e[0]));
+const pips=last<500&&dec>=3?" ("+Math.round((lv?lv.dist:0)/(last>20?.01:.0001))+" pips)":"";
+let how="Belum ada setup yang layak. Jangan masuk dulu, tunggu sinyal searah dan ADX di atas 20.";
+if(lv){const buy=lv.side==="BUY";how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Pasang stop loss di "+F(lv.sl)+" (jarak "+(100*Math.abs(lv.entry-lv.sl)/lv.entry).toFixed(2)+"%"+pips+"). Ambil sebagian profit di TP1, lalu geser stop loss ke entry, sisanya ke TP2. Kalau harga menyentuh stop loss, keluar tanpa menunda."+(active&&active.tp1hit?" Status: TP1 sudah tercapai, stop loss sudah digeser ke entry.":"")}
+const warn=act!=="TUNGGU"?"":trend!=="SIDEWAYS"?" Arah "+trend.toLowerCase()+" terlihat tetapi ADX di bawah 20, tenaganya lemah.":"";
+$("vd").className="vd "+cls;
+$("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+cls+'">'+act+'</span><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 5 · ADX "+A.adx.toFixed(1)+warn+"</span>"+
+(lv?'<div class="lvs"><div><small>ENTRY</small><b>'+F(lv.entry)+'</b></div><div><small>STOP LOSS</small><b class="down">'+F(lv.sl)+'</b></div><div><small>TP1 (1:1,5)</small><b class="up">'+F(lv.tp1)+'</b></div><div><small>TP2 (1:3)</small><b class="up">'+F(lv.tp2)+"</b></div></div>":"")+'<span class="d">'+how+"</span>";
+$("sg").innerHTML=rows.map(r=>{const k=r[2]>0?"up":r[2]<0?"down":"flat";return'<div class="sig"><span class="n">'+r[0]+'</span><span class="t">'+r[1]+'</span><span class="pill '+k+'">'+(r[2]>0?"NAIK":r[2]<0?"TURUN":"NETRAL")+"</span></div>"}).join("");
+draw(mf,ms,S,lv,F)}
+function draw(mf,ms,S,lv,F){const V=Math.min(bars.length,100),s0=bars.length-V,W=800,H=360,pr=76,pt=10,pb=22,pw=W-pr-4,vis=bars.slice(s0);
+const vals=[];vis.forEach(b=>vals.push(b.h,b.l));for(let i=s0;i<bars.length;i++){if(mf[i]!=null)vals.push(mf[i]);if(ms[i]!=null)vals.push(ms[i])}
+if(lv)vals.push(lv.sl,lv.tp2,lv.entry);
+let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.04||1e-6;lo-=pd;hi+=pd;
+const X=i=>4+(i+.5)*pw/V,Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),bw=Math.max(2,pw/V*.66);let s="";
+for(let i=0;i<5;i++){const y=pt+i*(H-pt-pb)/4;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--ln)"/><text x="'+(W-pr+4)+'" y="'+(y+3)+'">'+F(hi-(hi-lo)*i/4)+"</text>"}
+if(vis[0].t>1e9)for(let i=0;i<V;i+=Math.ceil(V/4))s+='<text x="'+X(i)+'" y="'+(H-6)+'">'+fmtT(vis[i].t)+"</text>";
+vis.forEach((b,i)=>{const col=b.c>=b.o?"var(--up)":"var(--down)",x=X(i).toFixed(1);
+s+='<g'+(i==V-1?' class="lv"':"")+'><line x1="'+x+'" x2="'+x+'" y1="'+Y(b.h).toFixed(1)+'" y2="'+Y(b.l).toFixed(1)+'" stroke="'+col+'"/><rect x="'+(x-bw/2).toFixed(1)+'" y="'+Y(Math.max(b.o,b.c)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,Math.abs(Y(b.o)-Y(b.c))).toFixed(1)+'" fill="'+col+'"/></g>'});
+const path=(a,col)=>{let d="";for(let i=s0;i<bars.length;i++)if(a[i]!=null)d+=(d&&a[i-1]!=null&&i>s0?"L":"M")+X(i-s0).toFixed(1)+" "+Y(a[i]).toFixed(1);return'<path d="'+d+'" stroke="'+col+'" stroke-width="1.6" fill="none"/>'};
+s+=path(ms,"var(--m2)")+path(mf,"var(--m1)");
+S.slice(s0).forEach((q,i)=>s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(q.s).toFixed(1)+'" r="1.5" fill="'+(q.bull?"var(--up)":"var(--down)")+'" opacity=".7"/>');
+const hl=(v,col,lab,dash)=>'<line x1="0" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="'+col+'" stroke-width="1.4"'+(dash?' stroke-dasharray="6 4"':"")+'/><text x="'+(W-pr+4)+'" y="'+(Y(v)-3).toFixed(1)+'" style="fill:'+col+';font-weight:700">'+lab+" "+F(v)+"</text>";
+if(lv)s+=hl(lv.sl,"var(--down)","SL",1)+hl(lv.tp1,"var(--up)","TP1",1)+hl(lv.tp2,"var(--up)","TP2",1)+hl(lv.entry,"var(--ac)","IN",0);
+const lc=bars[bars.length-1].c;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+Y(lc).toFixed(1)+'" y2="'+Y(lc).toFixed(1)+'" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><rect x="'+(W-pr+1)+'" y="'+(Y(lc)-8).toFixed(1)+'" width="'+(pr-2)+'" height="16" rx="3" fill="var(--fg)"/><text x="'+(W-pr+5)+'" y="'+(Y(lc)+4).toFixed(1)+'" style="fill:var(--bg);font-weight:700">'+F(lc)+"</text>";
+$("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, SAR, entry, stop loss dan take profit">'+s+"</svg>"}
+function notify(title,body,k){logs.unshift({k,title,body,t:new Date().toLocaleTimeString("id-ID")});logs=logs.slice(0,15);
+$("lg").innerHTML=logs.map(l=>'<div><b class="'+l.k+'">'+l.title+'</b> <span class="d">'+l.t+"</span><br>"+esc(l.body)+"</div>").join("");
+const bn=$("bn");bn.className=k;bn.innerHTML="<b>"+title+"</b>"+esc(body);bn.hidden=false;clearTimeout(bnT);bnT=setTimeout(()=>bn.hidden=true,20000);
+try{if("Notification"in window&&Notification.permission==="granted")new Notification(title.replace(/<[^>]*>/g,""),{body})}catch(e){}
+try{if(ac){const n=k==="up"?[880,1100]:k==="down"?[500,380]:[600];n.forEach((fr,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;o.connect(g);g.connect(ac.destination);g.gain.value=.15;o.start(ac.currentTime+i*.22);o.stop(ac.currentTime+i*.22+.18)})}}catch(e){}}
+$("bn").onclick=()=>$("bn").hidden=true;
+$("nt").onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+if("Notification"in window)Notification.requestPermission().then(p=>$("st").textContent=p==="granted"?"Notifikasi dan suara aktif.":"Notifikasi browser ditolak, banner dan suara tetap jalan.");else $("st").textContent="Suara aktif. Browser ini tidak mendukung notifikasi sistem."};
+async function getJ(u){const r=await fetch(u);return r.json()}
+async function fetchLive(){if(busy)return;busy=true;$("fe").disabled=true;const st=$("st");
+try{const src=$("src").value,raw=$("sym").value.trim().toUpperCase(),tf=TF[$("tf").value],n=cl(+$("nb").value||150,30,500);let b;st.textContent="Mengambil data...";
+if(src==="bin"){const sy=raw.replace("/","");let j;for(const h of["api.binance.com","data-api.binance.vision"]){try{j=await getJ("https://"+h+"/api/v3/klines?symbol="+sy+"&interval="+tf[0]+"&limit="+n);if(Array.isArray(j))break}catch(e){}}
+if(!Array.isArray(j))throw new Error((j&&j.msg)||"Gagal terhubung ke Binance atau simbol salah (contoh BTCUSDT)");b=j.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}))}
+else if(src==="mcp"){if(!mcp)throw new Error("Konektor Claude tidak tersedia di sini");
+const sy=raw.includes("/")?raw:raw.length===6?raw.slice(0,3)+"/"+raw.slice(3):raw;
+try{const pm=await claude.use("permissions");if(pm&&!mcpOk){await pm.request(["mcp:Twelve Data"]);mcpOk=1}}catch(e){}
+let res;for(let k=0;;k++){try{res=await mcp.callTool("Twelve Data","get_time_series",{symbol:sy,interval:tf[1],outputsize:n},{cache:false});break}catch(e){if(k<1&&e&&e.retryable){st.textContent="Mencoba lagi...";await new Promise(r=>setTimeout(r,(e.retryAfterMs||1500)+Math.random()*1000));continue}throw e}}
+b=mcpBars(res);if(!b.length)throw new Error("Respons kosong atau formatnya tidak dikenali")}
+else{const key=$("key").value.trim();if(!key)throw new Error("Isi API key Twelve Data dulu");try{localStorage.setItem("tdkey",key)}catch(e){}
+const sy=raw.includes("/")?raw:raw.length===6?raw.slice(0,3)+"/"+raw.slice(3):raw;const j=await getJ("https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(sy)+"&interval="+tf[1]+"&outputsize="+n+"&apikey="+encodeURIComponent(key));
+if(!j.values)throw new Error(j.message||"Data tidak diterima");b=j.values.map(v=>({t:Date.parse(v.datetime.replace(" ","T")+"Z"),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}
+if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);st.textContent=raw+" "+$("tf").value+", "+b.length+" bar, diperbarui "+new Date().toLocaleTimeString("id-ID")+". Bar terakhir masih berjalan."}
+catch(e){const cd=e&&e.code;st.textContent="Gagal: "+(cd==="server_not_connected"||cd==="selection_required"?"Twelve Data belum tersambung. Tambahkan di Settings > Connectors di claude.ai.":cd==="needs_reauth"?"Sambungan Twelve Data kedaluwarsa. Sambungkan ulang di Settings > Connectors.":cd==="approval_required"||cd==="consent_required"||cd==="not_in_manifest"?"Izin Twelve Data belum diberikan. Tekan tombol lagi dan pilih Izinkan.":cd==="rate_limited"||cd==="server_unavailable"||cd==="upstream_error"?(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))?"Izin konektor Twelve Data untuk halaman ini belum dikonfirmasi. Tekan Atur izin konektor (atau menu titik tiga > Permissions), izinkan, lalu coba lagi.":"Twelve Data sedang sibuk atau kena batas permintaan ("+cd+"). "+String(e.message||"").slice(0,140)):(e.message||e));if(["server_not_connected","selection_required","needs_reauth","approval_required","consent_required","not_in_manifest","blocked_by_policy"].includes(cd)||(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))))$("au").checked=false,setAuto();if(String(e.message).includes("API key"))$("au").checked=false,setAuto()}
+busy=false;$("fe").disabled=false}
+function setAuto(){clearInterval(timer);timer=null;if($("au").checked&&$("src").value!=="man")timer=setInterval(()=>{if(!document.hidden)fetchLive()},+$("iv").value*1000)}
+function reset(){active=null;lastV=null}
+function setSrc(){const m=$("src").value==="man";$("mb").hidden=!m;$("lvb").hidden=m;$("kb").hidden=$("src").value!=="td";$("go").hidden=!m;$("sym").value=$("src").value==="bin"?"BTCUSDT":"EUR/USD";$("au").checked=false;setAuto();reset();
+$("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung. Aktifkan notifikasi supaya sinyal berbunyi."}
+$("src").onchange=setSrc;["sym","tf"].forEach(i=>$(i).addEventListener("change",reset));
+$("pm").onclick=async()=>{try{const p=await claude.use("permissions");if(!p)throw 0;await p.request(["mcp:Twelve Data"]);await p.manage()}catch(e){$("st").textContent="Buka menu titik tiga (⋮) di pojok atas halaman ini, pilih Permissions, lalu izinkan Twelve Data."}};
+$("fe").onclick=fetchLive;$("au").onchange=()=>{setAuto();if($("au").checked)fetchLive()};$("iv").onchange=setAuto;
+$("go").onclick=()=>run(false);["mf","ms","nb"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
+function gen(dr,nz,seed,st){let x=seed;const r=()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296-.5};let p=st,o=[];for(let i=0;i<120;i++){const op=p;p+=dr+r()*nz*2;const h=Math.max(op,p)+Math.abs(r())*nz,l=Math.min(op,p)-Math.abs(r())*nz;o.push(op.toFixed(5)+" "+h.toFixed(5)+" "+l.toFixed(5)+" "+p.toFixed(5))}return o.join("\n")}
+$("xd").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(-.0009,.0035,7,1.2);run(false)};
+$("xu").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(.0009,.0035,11,1.02);run(false)};
+try{$("key").value=localStorage.getItem("tdkey")||""}catch(e){}
+function mcpBars(res){let tx=res&&res.payload,rows=[];
+if(typeof tx!=="string"){if(res&&res.content&&res.content[0]&&typeof res.content[0].text==="string")tx=res.content[0].text;else if(tx&&Array.isArray(tx.values)){rows=tx.values.map(r=>[r.datetime,r.open,r.high,r.low,r.close]);tx=""}else tx=""}
+if(tx)tx.split("\n").forEach(ln=>{const p=ln.trim().split(";");if(p.length<5||!/^\d{4}-\d{2}-\d{2}/.test(p[0]))return;rows.push(p.slice(0,5))});
+return rows.map(p=>{let d=String(p[0]).replace(" ","T");if(d.length===10)d+="T00:00:00";return{t:Date.parse(d+"Z"),o:+p[1],h:+p[2],l:+p[3],c:+p[4]}}).filter(b=>!isNaN(b.t)&&[b.o,b.h,b.l,b.c].every(isFinite)).sort((a,b)=>a.t-b.t)}
+if(window.claude&&claude.use)claude.use("mcp").then(m=>{if(!m)return;mcp=m;const o=document.createElement("option");o.value="mcp";o.textContent="Twelve Data (konektor Claude, tanpa API key)";$("src").insertBefore(o,$("src").options[1]);$("src").value="mcp";setSrc();$("st").textContent="Tersambung ke konektor Claude. Tekan Ambil harga langsung, Claude akan minta izin pertama kali."}).catch(()=>{});
+$("dt").value=gen(.0009,.0035,11,1.02);setSrc();run(false);
+</script></body></html>
