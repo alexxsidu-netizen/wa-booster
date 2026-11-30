@@ -64,8 +64,9 @@ svg text{fill:var(--mu);font-size:10.5px}
 <section class="p" aria-label="Input data">
 <div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
 <div><label for="sym">Pasangan (EUR/USD atau BTCUSDT)</label><input id="sym" value="EUR/USD" maxlength="14" autocapitalize="characters"></div>
-<div class="row"><div><label for="tf">Timeframe</label><select id="tf"><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
+<div class="row"><div><label for="tf">Timeframe</label><select id="tf"><option>M1</option><option>M5</option><option>M15</option><option>M30</option><option selected>H1</option><option>H4</option><option>D1</option></select></div>
 <div><label for="nb">Jumlah bar</label><input id="nb" type="number" min="30" max="500" value="150"></div></div>
+<div><label for="md">Mode sinyal</label><select id="md"><option value="n">Normal (lebih aman)</option><option value="c">Cepat (M1 dan M5, lebih sering sinyal)</option></select></div>
 <div id="kb" hidden><label for="key">API key Twelve Data</label><input id="key" type="password" autocomplete="off" placeholder="tempel API key gratismu"><p class="hint">Disimpan hanya di browsermu (localStorage), tidak dikirim ke mana pun selain twelvedata.com.</p></div>
 <div id="lvb" hidden>
 <button class="pr" id="fe">Ambil harga langsung</button>
@@ -92,7 +93,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const TF={M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
+const TF={M1:["1m","1min"],M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
 let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,timer=null,busy=false,logs=[],bnT=null,ac=null;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -123,15 +124,16 @@ if(bars.length<30){er.textContent="Data kurang: minimal 30 bar, terbaca "+bars.l
 const f=cl(+$("mf").value||20,2,200),s=Math.max(f+1,+$("ms").value||50),c=bars.map(b=>b.c),L=c.length-1,last=c[L];
 const dec=last<1?5:last<10?5:last<1000?3:2,F=v=>v.toFixed(dec);
 const mf=sma(c,f),ms=sma(c,s),A=adx(bars),S=sar(bars),R=reg(c),hs=ms[L]!=null;
+const q=$("md").value==="c",th=q?2:3,am=q?15:20,sa=q?12:18;
 const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "+F(mf[L]),mf[L]==null?0:sg(last-mf[L])],
 ["MA"+f+" vs MA"+s,hs?F(mf[L])+" / "+F(ms[L]):"data kurang",hs?sg(mf[L]-ms[L]):0],
-["ADX (14)","ADX "+A.adx.toFixed(1)+", +DI "+A.pdi.toFixed(1)+", -DI "+A.mdi.toFixed(1),A.adx>=20?sg(A.pdi-A.mdi):0],
+["ADX (14)","ADX "+A.adx.toFixed(1)+", +DI "+A.pdi.toFixed(1)+", -DI "+A.mdi.toFixed(1),A.adx>=am?sg(A.pdi-A.mdi):0],
 ["Parabolic SAR","SAR "+F(S[L].s)+(S[L].bull?" (di bawah harga)":" (di atas harga)"),S[L].bull?1:-1],
 ["Regresi "+R.k+" bar","Perubahan "+(R.pct>0?"+":"")+R.pct.toFixed(2)+"%, R² "+R.r2.toFixed(2),R.r2>=.5?sg(R.b):0]];
 const sc=rows.reduce((a,r)=>a+r[2],0);
-const trend=Math.abs(sc)<3||(A.adx<18&&Math.abs(sc)<5)?"SIDEWAYS":sc>0?"NAIK":"TURUN";
+const trend=Math.abs(sc)<th||(A.adx<sa&&Math.abs(sc)<5)?"SIDEWAYS":sc>0?"NAIK":"TURUN";
 let act="TUNGGU",cls="flat";
-if(trend==="NAIK"&&A.adx>=20){act="BUY";cls="up"}else if(trend==="TURUN"&&A.adx>=20){act="SELL";cls="down"}
+if(trend==="NAIK"&&A.adx>=am&&(!q||S[L].bull)){act="BUY";cls="up"}else if(trend==="TURUN"&&A.adx>=am&&(!q||!S[L].bull)){act="SELL";cls="down"}
 const sym=esc($("sym").value||"Instrumen"),tfl=$("src").value==="man"?"":" "+$("tf").value;
 let ev=[];
 if(live&&active){let k=active.side==="BUY"?1:-1;
@@ -149,9 +151,9 @@ else if(act==="TUNGGU"&&lastV&&lastV!=="TUNGGU"&&!active)ev.push(["flat","Sinyal
 lastV=act;if(active)lv=active}
 ev.forEach(e=>notify(e[1],e[2],e[0]));
 const pips=last<500&&dec>=3?" ("+Math.round((lv?lv.dist:0)/(last>20?.01:.0001))+" pips)":"";
-let how="Belum ada setup yang layak. Jangan masuk dulu, tunggu sinyal searah dan ADX di atas 20.";
+let how="Belum ada setup yang layak. Jangan masuk dulu, tunggu sinyal searah dan ADX di atas "+am+".";
 if(lv){const buy=lv.side==="BUY";how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Pasang stop loss di "+F(lv.sl)+" (jarak "+(100*Math.abs(lv.entry-lv.sl)/lv.entry).toFixed(2)+"%"+pips+"). Ambil sebagian profit di TP1, lalu geser stop loss ke entry, sisanya ke TP2. Kalau harga menyentuh stop loss, keluar tanpa menunda."+(active&&active.tp1hit?" Status: TP1 sudah tercapai, stop loss sudah digeser ke entry.":"")}
-const warn=act!=="TUNGGU"?"":trend!=="SIDEWAYS"?" Arah "+trend.toLowerCase()+" terlihat tetapi ADX di bawah 20, tenaganya lemah.":"";
+const warn=act!=="TUNGGU"?"":trend!=="SIDEWAYS"?" Arah "+trend.toLowerCase()+" terlihat tetapi ADX di bawah "+am+" atau SAR belum searah, tenaganya lemah.":"";
 $("vd").className="vd "+cls;
 $("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+cls+'">'+act+'</span><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 5 · ADX "+A.adx.toFixed(1)+warn+"</span>"+
 (lv?'<div class="lvs"><div><small>ENTRY</small><b>'+F(lv.entry)+'</b></div><div><small>STOP LOSS</small><b class="down">'+F(lv.sl)+'</b></div><div><small>TP1 (1:1,5)</small><b class="up">'+F(lv.tp1)+'</b></div><div><small>TP2 (1:3)</small><b class="up">'+F(lv.tp2)+"</b></div></div>":"")+'<span class="d">'+how+"</span>";
@@ -201,10 +203,11 @@ function setAuto(){clearInterval(timer);timer=null;if($("au").checked&&$("src").
 function reset(){active=null;lastV=null}
 function setSrc(){const m=$("src").value==="man";$("mb").hidden=!m;$("lvb").hidden=m;$("kb").hidden=$("src").value!=="td";$("go").hidden=!m;$("sym").value=$("src").value==="bin"?"BTCUSDT":"EUR/USD";$("au").checked=false;setAuto();reset();
 $("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung. Aktifkan notifikasi supaya sinyal berbunyi."}
-$("src").onchange=setSrc;["sym","tf"].forEach(i=>$(i).addEventListener("change",reset));
+$("src").onchange=setSrc;["sym","tf","md"].forEach(i=>$(i).addEventListener("change",reset));
+$("tf").addEventListener("change",()=>{const f=["M1","M5"].includes($("tf").value);$("md").value=f?"c":"n";$("mf").value=f?9:20;$("ms").value=f?21:50;if(bars.length&&$("src").value!=="man")fetchLive()});
 $("pm").onclick=async()=>{try{const p=await claude.use("permissions");if(!p)throw 0;await p.request(["mcp:Twelve Data"]);await p.manage()}catch(e){$("st").textContent="Buka menu titik tiga (⋮) di pojok atas halaman ini, pilih Permissions, lalu izinkan Twelve Data."}};
 $("fe").onclick=fetchLive;$("au").onchange=()=>{setAuto();if($("au").checked)fetchLive()};$("iv").onchange=setAuto;
-$("go").onclick=()=>run(false);["mf","ms","nb"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
+$("go").onclick=()=>run(false);["mf","ms","nb","md"].forEach(i=>$(i).addEventListener("change",()=>{if($("src").value==="man")run(false);else if(bars.length)run(true)}));
 function gen(dr,nz,seed,st){let x=seed;const r=()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296-.5};let p=st,o=[];for(let i=0;i<120;i++){const op=p;p+=dr+r()*nz*2;const h=Math.max(op,p)+Math.abs(r())*nz,l=Math.min(op,p)-Math.abs(r())*nz;o.push(op.toFixed(5)+" "+h.toFixed(5)+" "+l.toFixed(5)+" "+p.toFixed(5))}return o.join("\n")}
 $("xd").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(-.0009,.0035,7,1.2);run(false)};
 $("xu").onclick=()=>{$("src").value="man";setSrc();$("dt").value=gen(.0009,.0035,11,1.02);run(false)};
