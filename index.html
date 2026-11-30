@@ -32,12 +32,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .vd{border-radius:10px;padding:16px;border:1px solid var(--ln);display:flex;flex-direction:column;gap:6px}
 .vd.up{background:var(--ub)}.vd.down{background:var(--db)}.vd.flat{background:var(--fb)}
 .vd .k{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
-.vd .big{font-size:clamp(2rem,7vw,2.8rem);font-weight:800;line-height:1.1}
+.vd .big{font-size:clamp(1.8rem,7vw,2.6rem);font-weight:800;line-height:1.1}
 .d{color:var(--mu)}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--fl)}
 .lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:6px 0}
 .lvs div{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
 .lvs small{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--mu)}
 .lvs b{font-variant-numeric:tabular-nums;font-size:1.05rem}
+.meter{height:10px;border-radius:999px;background:var(--s2);position:relative;overflow:hidden;margin:4px 0}
+.meter i{position:absolute;top:0;bottom:0;border-radius:999px}
+.meter u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--fg);opacity:.5}
 .sig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:center}
 .sig:last-child{border:0}.sig .n{font-weight:600}.sig .t{color:var(--mu);font-size:13px;grid-column:1}
 .pill{grid-row:1/span 2;grid-column:2;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
@@ -59,7 +62,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div id="bn" hidden></div>
 <div class="wrap">
 <header><h1>Deteksi Tren</h1>
-<p class="sub">Tempel harga atau ambil harga langsung, lalu tren naik, turun, atau sideways dihitung dari lima sinyal: dua rata-rata bergerak, ADX, Parabolic SAR, dan regresi. Grafik candlestick ikut bergerak mengikuti data, dan notifikasi BUY atau SELL lengkap dengan entry, stop loss, dan take profit.</p></header>
+<p class="sub">Tren dihitung dari delapan sinyal berbobot: dua rata-rata bergerak, ADX, Parabolic SAR, regresi, RSI, MACD, dan pola candlestick (Engulfing, Hammer, Morning/Evening Star, Three Soldiers/Crows, Harami, Kicker, dan lainnya) yang dinilai dengan konteks tren, lokasi, dan konfirmasi.</p></header>
 <div class="grid">
 <section class="p" aria-label="Input data">
 <div><label for="src">Sumber data</label><select id="src"><option value="man">Tempel manual</option><option value="bin">Binance (kripto, tanpa kunci)</option><option value="td">Twelve Data (forex, perlu API key)</option></select></div>
@@ -76,7 +79,7 @@ svg text{fill:var(--mu);font-size:10.5px}
 <button id="pm">Atur izin konektor</button></div>
 <p class="hint" id="st">Pilih sumber data. Mode manual tidak butuh internet.</p>
 <div id="mb"><label for="dt">Data harga (satu bar per baris)</label><textarea id="dt" spellcheck="false"></textarea>
-<p class="hint">Boleh 1 kolom (Close), 3 kolom (High Low Close), atau 4 kolom (Open High Low Close). Pisahkan dengan spasi, tab, atau koma. Tanggal dan jam di depan baris diabaikan. Pakai titik untuk desimal. Minimal 30 bar.</p>
+<p class="hint">Pola candle butuh data 4 kolom (Open High Low Close). Boleh juga 1 atau 3 kolom, tapi pola akan kurang akurat. Pisahkan dengan spasi, tab, atau koma. Tanggal dan jam di depan baris diabaikan. Pakai titik untuk desimal. Minimal 30 bar.</p>
 <div style="margin-top:8px"><label for="od">Urutan data</label><select id="od"><option value="a">Terlama dulu</option><option value="d">Terbaru dulu</option></select></div></div>
 <div class="row"><div><label for="mf">MA cepat</label><input id="mf" type="number" min="2" max="200" value="20"></div><div><label for="ms">MA lambat</label><input id="ms" type="number" min="3" max="400" value="50"></div></div>
 <div class="bt"><button class="pr" id="go">Analisis</button><button id="xd">Contoh turun</button><button id="xu">Contoh naik</button></div>
@@ -85,22 +88,26 @@ svg text{fill:var(--mu);font-size:10.5px}
 <div class="res">
 <section class="vd flat" id="vd"></section>
 <section class="p"><h2>Grafik candlestick</h2><div class="ch" id="ch"></div>
-<div class="lg"><span><i style="border-color:var(--m1)"></i>MA cepat</span><span><i style="border-color:var(--m2)"></i>MA lambat</span><span><i style="border-color:var(--ac)"></i>Entry</span><span><i style="border-color:var(--down)"></i>Stop loss</span><span><i style="border-color:var(--up)"></i>Take profit</span><span>● Parabolic SAR</span></div></section>
+<div class="lg"><span><i style="border-color:var(--m1)"></i>MA cepat</span><span><i style="border-color:var(--m2)"></i>MA lambat</span><span><i style="border-color:var(--ac)"></i>Entry</span><span><i style="border-color:var(--down)"></i>Stop loss</span><span><i style="border-color:var(--up)"></i>Take profit</span><span>● Parabolic SAR</span><span>▲▼ Pola candle</span></div></section>
+<section class="p"><h2>Pola candle</h2><div id="pt"></div></section>
 <section class="p"><h2>Rincian sinyal</h2><div id="sg"></div></section>
 <section class="p"><h2>Log notifikasi</h2><div class="lgl" id="lg"><span class="d">Belum ada notifikasi.</span></div></section>
 </div></div>
-<p class="note">Sinyal indikator dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan kurang andal di pasar sideways. Ini alat bantu baca arah, bukan saran beli atau jual. Level entry, stop loss, dan take profit adalah hitungan mekanis (ATR dan swing terakhir), selalu sesuaikan dengan manajemen risikomu.</p>
+<p class="note">Sinyal indikator dan pola candle dihitung dari harga yang sudah terjadi, jadi sering terlambat saat tren berbalik dan bisa palsu di pasar sideways. Tidak ada pola yang pasti berhasil, makanya pola dinilai bersama konteks dan konfirmasi. Ini alat bantu baca arah, bukan saran beli atau jual. Level entry, stop loss, dan take profit adalah hitungan mekanis (ATR dan swing terakhir), selalu sesuaikan dengan manajemen risikomu.</p>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const TF={M1:["1m","1min"],M5:["5m","5min"],M15:["15m","15min"],M30:["30m","30min"],H1:["1h","1h"],H4:["4h","4h"],D1:["1d","1day"]};
-let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,timer=null,busy=false,logs=[],bnT=null,ac=null;
+let mcp=null,mcpOk=0,bars=[],active=null,lastV=null,lastP=null,timer=null,busy=false,logs=[],bnT=null,ac=null;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function parse(t){const r=[];let pc=null;for(const ln of t.split(/\r?\n/)){const n=ln.split(/[\s,;]+/).filter(x=>/^-?\d+(\.\d+)?$/.test(x)).map(Number);if(!n.length)continue;let o,h,l,c;
 if(n.length>=4)[o,h,l,c]=n.slice(-4);else if(n.length>=3){[h,l,c]=n.slice(-3);o=pc==null?c:pc}else{c=n[n.length-1];o=pc==null?c:pc;h=Math.max(o,c);l=Math.min(o,c)}
 h=Math.max(h,l,o,c);l=Math.min(h,l,o,c);r.push({t:r.length,o,h,l,c});pc=c}return r}
 function sma(a,n){return a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y)/n)}
+function ema(a,n){const k=2/(n+1);let e=a[0];return a.map((v,i)=>i?(e=v*k+e*(1-k)):e)}
+function rsi(c,n=14){let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+(d>0?d:0))/n;l=(l*(n-1)+(d<0?-d:0))/n}return l===0?100:100-100/(1+g/l)}
+function macd(c){const f=ema(c,12),s=ema(c,26),m=f.map((v,i)=>v-s[i]),sg=ema(m,9),L=c.length-1;return{h:m[L]-sg[L],hp:m[L-1]-sg[L-1]}}
 function adx(d,n=14){const tr=[],p=[],m=[];for(let i=1;i<d.length;i++){const u=d[i].h-d[i-1].h,w=d[i-1].l-d[i].l;p.push(u>w&&u>0?u:0);m.push(w>u&&w>0?w:0);tr.push(Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c)))}
 const S=a=>a.slice(0,n).reduce((x,y)=>x+y,0);let A=S(tr),P=S(p),M=S(m),dx=[],pi=0,mi=0;
 for(let i=n;i<=tr.length;i++){if(i>n){A+=tr[i-1]-A/n;P+=p[i-1]-P/n;M+=m[i-1]-M/n}const a=A||1e-12;pi=100*P/a;mi=100*M/a;dx.push(100*Math.abs(pi-mi)/((pi+mi)||1))}
@@ -112,6 +119,61 @@ else{s=Math.max(s,d[i-1].h,q.h);if(d[i].h>s){bull=true;s=ep;ep=d[i].h;af=.02}els
 o.push({s,bull})}return o}
 function reg(c){const k=Math.min(30,c.length),y=c.slice(-k),mx=(k-1)/2,my=y.reduce((a,b)=>a+b)/k;let xy=0,xx=0,yy=0;y.forEach((v,i)=>{xy+=(i-mx)*(v-my);xx+=(i-mx)**2;yy+=(v-my)**2});const b=xy/xx;return{b,k,r2:yy?xy*xy/(xx*yy):0,pct:100*b*(k-1)/my}}
 const sg=v=>v>0?1:v<0?-1:0;
+/* ===== POLA CANDLE ===== */
+function pats(d){const ar=[],ab=[];for(let i=0;i<d.length;i++){let a=0,b=0,k=0;for(let j=Math.max(0,i-13);j<=i;j++){a+=d[j].h-d[j].l;b+=Math.abs(d[j].c-d[j].o);k++}ar.push(a/k||1e-9);ab.push(b/k||1e-9)}return{ar,ab}}
+function detect(d,P,i){const out=[];if(i<6||i>=d.length)return out;const ar=P.ar,ab=P.ab;
+const o=j=>d[j].o,c=j=>d[j].c,h=j=>d[j].h,l=j=>d[j].l;
+const bd=j=>Math.abs(c(j)-o(j)),rg=j=>Math.max(h(j)-l(j),1e-9),bu=j=>c(j)>o(j),be=j=>c(j)<o(j);
+const up=j=>h(j)-Math.max(o(j),c(j)),lo=j=>Math.min(o(j),c(j))-l(j),md=j=>(o(j)+c(j))/2;
+const lg=j=>bd(j)>=ab[i]*.9&&bd(j)>=.5*rg(j),sm=j=>bd(j)<=ab[i]*.6,dj=j=>bd(j)<=.1*rg(j);
+const tb=s=>(c(s-1)-c(Math.max(0,s-7)))/ar[s-1];
+/* rev: 0 = lanjutan, 1 = pembalikan (kurang 1 tanpa konteks), 2 = wajib ada konteks */
+const add=(n,k,dir,base,span,rev)=>{const s0=i-span+1;let s=base;
+if(rev){const t=tb(s0),ctx=dir>0?t<=-1.2:t>=1.2;if(rev===2&&!ctx)return;if(!ctx)s-=1;
+let ex=dir>0?Infinity:-Infinity,ex20=dir>0?Infinity:-Infinity;
+for(let j=s0;j<=i;j++)ex=dir>0?Math.min(ex,l(j)):Math.max(ex,h(j));
+for(let j=Math.max(0,s0-20);j<s0;j++)ex20=dir>0?Math.min(ex20,l(j)):Math.max(ex20,h(j));
+if(dir>0?ex<=ex20+.5*ar[i]:ex>=ex20-.5*ar[i])s+=.5}
+if(s<=0)return;out.push({n,k,d:dir,s:Math.min(s,3.5),i,span})};
+const R=rg(i),B=bd(i),U=up(i),Lw=lo(i);
+if(R>=.5*ar[i]){const lt=Lw>=.55*R&&U<=.15*R,ht=U>=.55*R&&Lw<=.15*R;
+if(lt&&dj(i))add("Dragonfly Doji","DF",1,2,1,2);
+if(lt&&!dj(i)){add("Hammer","HM",1,2,1,2);add("Hanging Man","HG",-1,2,1,2)}
+if(ht&&dj(i))add("Gravestone Doji","GS",-1,2,1,2);
+if(ht&&!dj(i)){add("Inverted Hammer","IH",1,1.5,1,2);add("Shooting Star","SS",-1,2,1,2)}}
+const p=i-1;
+if(bd(p)>=ab[i]*.6){
+if(be(p)&&bu(i)){
+if(o(i)<=c(p)&&c(i)>=o(p)&&bd(i)>bd(p))add("Bullish Engulfing","EN",1,2.5,2,1);
+if(lg(p)&&o(i)<=c(p)&&c(i)>md(p)&&c(i)<o(p))add("Piercing Line","PL",1,2,2,1);
+if(lg(p)&&o(i)>c(p)&&c(i)<o(p)&&bd(i)<bd(p)*.6)add("Bullish Harami","HR",1,1.5,2,1);
+if(o(i)>=o(p)&&lg(i))add("Bullish Kicker","KK",1,3,2,0)}
+if(bu(p)&&be(i)){
+if(o(i)>=c(p)&&c(i)<=o(p)&&bd(i)>bd(p))add("Bearish Engulfing","EN",-1,2.5,2,1);
+if(lg(p)&&o(i)>=c(p)&&c(i)<md(p)&&c(i)>o(p))add("Dark Cloud Cover","DC",-1,2,2,1);
+if(lg(p)&&o(i)<c(p)&&c(i)>o(p)&&bd(i)<bd(p)*.6)add("Bearish Harami","HR",-1,1.5,2,1);
+if(o(i)<=o(p)&&lg(i))add("Bearish Kicker","KK",-1,3,2,0)}}
+const x=i-2,y=i-1,z=i;
+if(be(x)&&lg(x)&&sm(y)&&bu(z)&&c(z)>md(x)&&bd(z)>=.5*bd(x)&&Math.max(o(y),c(y))<c(x)+.25*bd(x))add(dj(y)?"Morning Doji Star":"Morning Star",dj(y)?"MD":"MS",1,3,3,1);
+if(bu(x)&&lg(x)&&sm(y)&&be(z)&&c(z)<md(x)&&bd(z)>=.5*bd(x)&&Math.min(o(y),c(y))>c(x)-.25*bd(x))add(dj(y)?"Evening Doji Star":"Evening Star",dj(y)?"ED":"ES",-1,3,3,1);
+if(dj(y)&&be(x)&&bu(z)&&h(y)<l(x)&&h(y)<l(z))add("Bullish Abandoned Baby","AB",1,3.5,3,1);
+if(dj(y)&&bu(x)&&be(z)&&l(y)>h(x)&&l(y)>h(z))add("Bearish Abandoned Baby","AB",-1,3.5,3,1);
+const big3=j=>bd(j)>=.6*ab[i];
+if(bu(x)&&bu(y)&&bu(z)&&c(y)>c(x)&&c(z)>c(y)&&o(y)>o(x)&&o(y)<c(x)&&o(z)>o(y)&&o(z)<c(y)&&[x,y,z].every(j=>big3(j)&&up(j)<=.35*bd(j)))add("Three White Soldiers","3W",1,3,3,1);
+if(be(x)&&be(y)&&be(z)&&c(y)<c(x)&&c(z)<c(y)&&o(y)<o(x)&&o(y)>c(x)&&o(z)<o(y)&&o(z)>c(y)&&[x,y,z].every(j=>big3(j)&&lo(j)<=.35*bd(j)))add("Three Black Crows","3C",-1,3,3,1);
+if(be(x)&&lg(x)&&bu(y)&&o(y)>=c(x)&&c(y)<=o(x)&&bd(y)<bd(x)&&bu(z)&&c(z)>o(x)&&c(z)>c(y))add("Three Inside Up","3I",1,2.5,3,1);
+if(bu(x)&&lg(x)&&be(y)&&o(y)<=c(x)&&c(y)>=o(x)&&bd(y)<bd(x)&&be(z)&&c(z)<o(x)&&c(z)<c(y))add("Three Inside Down","3I",-1,2.5,3,1);
+if(be(x)&&bu(y)&&o(y)<=c(x)&&c(y)>=o(x)&&bd(y)>bd(x)&&bu(z)&&c(z)>c(y))add("Three Outside Up","3O",1,3,3,1);
+if(bu(x)&&be(y)&&o(y)>=c(x)&&c(y)<=o(x)&&bd(y)>bd(x)&&be(z)&&c(z)<c(y))add("Three Outside Down","3O",-1,3,3,1);
+const w=i-3;
+if(be(w)&&be(x)&&be(y)&&c(x)<c(w)&&c(y)<c(x)&&bu(z)&&lg(z)&&c(z)>o(w))add("Three Line Strike","3L",1,2.5,4,1);
+if(bu(w)&&bu(x)&&bu(y)&&c(x)>c(w)&&c(y)>c(x)&&be(z)&&lg(z)&&c(z)<o(w))add("Three Line Strike","3L",-1,2.5,4,1);
+const v=i-4,mid=[v+1,v+2,v+3],inside=mid.every(j=>sm(j)&&h(j)<=h(v)&&l(j)>=l(v));
+if(inside){
+if(bu(v)&&lg(v)&&bu(i)&&c(i)>c(v)){const hold=mid.every(j=>l(j)>=md(v));add(hold?"Mat Hold":"Rising Three Methods",hold?"MH":"RT",1,2.5,5,0)}
+if(be(v)&&lg(v)&&be(i)&&c(i)<c(v))add("Falling Three Methods","FT",-1,2.5,5,0)}
+return out}
+/* ===== END POLA ===== */
 function fmtT(t){if(t<1e9)return"";const d=new Date(t);return d.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}
 function levels(side,last,atr){const sw=bars.slice(-10);let dist;
 if(side==="BUY")dist=last-(Math.min(...sw.map(x=>x.l))-.2*atr);else dist=(Math.max(...sw.map(x=>x.h))+.2*atr)-last;
@@ -123,18 +185,36 @@ const nb=cl(+$("nb").value||150,30,500);if(bars.length>nb)bars=bars.slice(-nb);
 if(bars.length<30){er.textContent="Data kurang: minimal 30 bar, terbaca "+bars.length+".";return}
 const f=cl(+$("mf").value||20,2,200),s=Math.max(f+1,+$("ms").value||50),c=bars.map(b=>b.c),L=c.length-1,last=c[L];
 const dec=last<1?5:last<10?5:last<1000?3:2,F=v=>v.toFixed(dec);
-const mf=sma(c,f),ms=sma(c,s),A=adx(bars),S=sar(bars),R=reg(c),hs=ms[L]!=null;
-const q=$("md").value==="c",th=q?2:3,am=q?15:20,sa=q?12:18;
-const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "+F(mf[L]),mf[L]==null?0:sg(last-mf[L])],
-["MA"+f+" vs MA"+s,hs?F(mf[L])+" / "+F(ms[L]):"data kurang",hs?sg(mf[L]-ms[L]):0],
-["ADX (14)","ADX "+A.adx.toFixed(1)+", +DI "+A.pdi.toFixed(1)+", -DI "+A.mdi.toFixed(1),A.adx>=am?sg(A.pdi-A.mdi):0],
-["Parabolic SAR","SAR "+F(S[L].s)+(S[L].bull?" (di bawah harga)":" (di atas harga)"),S[L].bull?1:-1],
-["Regresi "+R.k+" bar","Perubahan "+(R.pct>0?"+":"")+R.pct.toFixed(2)+"%, R² "+R.r2.toFixed(2),R.r2>=.5?sg(R.b):0]];
-const sc=rows.reduce((a,r)=>a+r[2],0);
-const trend=Math.abs(sc)<th||(A.adx<sa&&Math.abs(sc)<5)?"SIDEWAYS":sc>0?"NAIK":"TURUN";
-let act="TUNGGU",cls="flat";
-if(trend==="NAIK"&&A.adx>=am&&(!q||S[L].bull)){act="BUY";cls="up"}else if(trend==="TURUN"&&A.adx>=am&&(!q||!S[L].bull)){act="SELL";cls="down"}
+const mf=sma(c,f),ms=sma(c,s),A=adx(bars),S=sar(bars),R=reg(c),hs=ms[L]!=null,RS=rsi(c),M=macd(c);
+const PP=pats(bars),pi=live?L-1:L;
+let found=[];
+for(let i=Math.max(6,pi-2);i<=pi;i++)detect(bars,PP,i).forEach(x=>{const age=pi-i;let conf=null;if(age>0)conf=x.d>0?bars[i+1].c>bars[i].c:bars[i+1].c<bars[i].c;x.age=age;x.conf=conf;x.v=x.d*x.s*(age===0?1:age===1?.8:.6)*(conf===false?.3:1);found.push(x)});
+found.sort((a,b)=>a.age-b.age||b.s-a.s);
+const cv=cl(found.reduce((a,x)=>a+x.v,0)/3.5,-1,1);
+const q=$("md").value==="c",th=q?25:35,ea=q?14:20;
+const mv=M.h>0?(M.h>M.hp?1:.4):(M.h<M.hp?-1:-.4);
+const rows=[["Harga vs MA"+f,mf[L]==null?"data kurang":"Close "+F(last)+" / MA "+F(mf[L]),mf[L]==null?0:sg(last-mf[L]),15],
+["MA"+f+" vs MA"+s,hs?F(mf[L])+" / "+F(ms[L]):"data kurang",hs?sg(mf[L]-ms[L]):0,15],
+["ADX (14)","ADX "+A.adx.toFixed(1)+", +DI "+A.pdi.toFixed(1)+", -DI "+A.mdi.toFixed(1),sg(A.pdi-A.mdi)*cl(A.adx/25,0,1),15],
+["Parabolic SAR","SAR "+F(S[L].s)+(S[L].bull?" (di bawah harga)":" (di atas harga)"),S[L].bull?1:-1,15],
+["Regresi "+R.k+" bar","Perubahan "+(R.pct>0?"+":"")+R.pct.toFixed(2)+"%, R² "+R.r2.toFixed(2),sg(R.b)*cl(R.r2/.6,0,1),15],
+["RSI (14)","RSI "+RS.toFixed(1)+(RS>75?" (jenuh beli)":RS<25?" (jenuh jual)":""),cl((RS-50)/20,-1,1),10],
+["MACD (12,26,9)","Histogram "+(M.h>0?"+":"")+M.h.toFixed(dec+1)+(M.h>M.hp?" (menguat naik)":" (menguat turun)"),mv,15],
+["Pola candle",found.length?found.slice(0,3).map(x=>x.n).join(", "):"tidak ada pola di 3 bar terakhir",cv,20]];
+const TW=rows.reduce((a,r)=>a+r[3],0);
+const sc=Math.round(100*rows.reduce((a,r)=>a+r[2]*r[3],0)/TW),as=Math.abs(sc);
+const strongAl=found.some(x=>x.s>=3&&x.d===(sc>0?1:-1)&&(x.age===0||x.conf));
+const thx=th-(strongAl?8:0);
+const trend=as<ea?"SIDEWAYS":sc>0?"NAIK":"TURUN";
+const sarOk=S[L].bull===(sc>0);
+let act="TUNGGU",cls="flat",watch="",bc="flat",str="";
+if(as>=thx&&(sarOk||as>=thx+20)){act=sc>0?"BUY":"SELL";cls=bc=sc>0?"up":"down";str=as>=thx+25?"KUAT":"SEDANG"}
+else if(as>=ea){watch=sc>0?"WASPADA BUY":"WASPADA SELL";bc=sc>0?"up":"down"}
+const ex=act!=="TUNGGU"&&((sc>0&&RS>75)||(sc<0&&RS<25));
+const opp=act!=="TUNGGU"&&found.some(x=>x.age<=1&&x.s>=2&&x.d!==(act==="BUY"?1:-1));
 const sym=esc($("sym").value||"Instrumen"),tfl=$("src").value==="man"?"":" "+$("tf").value;
+let mk=[];
+for(let i=Math.max(6,bars.length-100);i<=pi;i++){const a=detect(bars,PP,i).sort((p,q)=>q.s-p.s)[0];if(a&&a.s>=1.5)mk.push(a)}
 let ev=[];
 if(live&&active){let k=active.side==="BUY"?1:-1;
 for(const b of bars){if(b.t<=active.t)continue;
@@ -144,25 +224,32 @@ if(!active.tp1hit&&(k>0?b.h>=active.tp1:b.l<=active.tp1)){active.tp1hit=true;act
 if(active.tp1hit&&(k>0?b.h>=active.tp2:b.l<=active.tp2)){ev.push(["up","TP2 tercapai "+sym,"Target akhir "+F(active.tp2)+" kena. Tutup sisa posisi dan ambil untung."]);active=null;break}}}
 let lv=act!=="TUNGGU"?levels(act,last,A.atr):null;
 if(live){
+const tp=found.filter(x=>x.age===0&&x.s>=2.5)[0];
+if(tp){const key=tp.k+tp.d+bars[pi].t;if(lastP!==key){lastP=key;ev.push([tp.d>0?"up":"down","Pola "+tp.n+" "+sym+tfl,(tp.d>0?"Bullish":"Bearish")+", baru terbentuk dan belum terkonfirmasi. Tunggu candle berikutnya searah."])}}
 if(act!=="TUNGGU"&&lastV!==act){if(active&&active.side!==act){ev.push(["flat","Sinyal berbalik "+sym,"Sinyal "+act+" muncul, tutup posisi "+active.side+" sebelumnya."]);active=null}
 if(!active){active=Object.assign({t:bars[L].t,tp1hit:false,tpT:0},lv);
-ev.push([cls,act+" "+sym+tfl,"Entry "+F(lv.entry)+" · Stop loss "+F(lv.sl)+" · TP1 "+F(lv.tp1)+" · TP2 "+F(lv.tp2)])}}
-else if(act==="TUNGGU"&&lastV&&lastV!=="TUNGGU"&&!active)ev.push(["flat","Sinyal hilang "+sym,"Kondisi berubah jadi TUNGGU. Jangan buka posisi baru."]);
-lastV=act;if(active)lv=active}
+ev.push([cls,act+" "+str+" "+sym+tfl,"Skor "+(sc>0?"+":"")+sc+" · Entry "+F(lv.entry)+" · Stop loss "+F(lv.sl)+" · TP1 "+F(lv.tp1)+" · TP2 "+F(lv.tp2)])}}
+else if(act==="TUNGGU"&&watch&&lastV!==watch)ev.push([bc,watch+" "+sym+tfl,"Skor "+(sc>0?"+":"")+sc+", sinyal mulai terbentuk. Siap-siap, belum masuk."]);
+else if(act==="TUNGGU"&&lastV&&lastV!=="TUNGGU"&&!watch&&!active)ev.push(["flat","Sinyal hilang "+sym,"Kondisi berubah jadi TUNGGU. Jangan buka posisi baru."]);
+lastV=act!=="TUNGGU"?act:(watch||"TUNGGU");if(active)lv=active}
 ev.forEach(e=>notify(e[1],e[2],e[0]));
 const pips=last<500&&dec>=3?" ("+Math.round((lv?lv.dist:0)/(last>20?.01:.0001))+" pips)":"";
-let how="Belum ada setup yang layak. Jangan masuk dulu, tunggu sinyal searah dan ADX di atas "+am+".";
-if(lv){const buy=lv.side==="BUY";how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Pasang stop loss di "+F(lv.sl)+" (jarak "+(100*Math.abs(lv.entry-lv.sl)/lv.entry).toFixed(2)+"%"+pips+"). Ambil sebagian profit di TP1, lalu geser stop loss ke entry, sisanya ke TP2. Kalau harga menyentuh stop loss, keluar tanpa menunda."+(active&&active.tp1hit?" Status: TP1 sudah tercapai, stop loss sudah digeser ke entry.":"")}
-const warn=act!=="TUNGGU"?"":trend!=="SIDEWAYS"?" Arah "+trend.toLowerCase()+" terlihat tetapi ADX di bawah "+am+" atau SAR belum searah, tenaganya lemah.":"";
+let how=watch?"Arah mulai condong, skor "+sc+" belum mencapai "+(sc>0?"+":"-")+thx+". Siapkan diri, tunggu skor lewat batas.":"Pasar masih datar, skor "+sc+". Belum ada setup layak.";
+if(lv){how="Buka "+lv.side+" di sekitar "+F(lv.entry)+". Pasang stop loss di "+F(lv.sl)+" (jarak "+(100*Math.abs(lv.entry-lv.sl)/lv.entry).toFixed(2)+"%"+pips+"). Ambil sebagian profit di TP1, lalu geser stop loss ke entry, sisanya ke TP2. Kalau harga menyentuh stop loss, keluar tanpa menunda."+(active&&active.tp1hit?" Status: TP1 sudah tercapai, stop loss sudah digeser ke entry.":"")}
+const warn=act!=="TUNGGU"?(ex?" Hati-hati: RSI "+RS.toFixed(0)+" sudah jenuh, rawan berbalik, pertimbangkan ambil profit cepat.":(sarOk?"":" SAR belum searah, jaga stop loss ketat."))+(opp?" Ada pola candle berlawanan, jaga stop loss ketat.":"")+(strongAl?" Didukung pola candle kuat.":""):watch?(sarOk?"":" SAR belum searah."):"";
+const patLine=found.length?'<span class="d">Pola: '+found.slice(0,2).map(x=>esc(x.n)+(x.d>0?" (bullish)":" (bearish)")).join(", ")+"</span>":"";
+const pct=cl(sc,-100,100),bar=pct>=0?'left:50%;width:'+pct/2+'%;background:var(--up)':'left:'+(50+pct/2)+'%;width:'+(-pct/2)+'%;background:var(--down)';
 $("vd").className="vd "+cls;
-$("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+cls+'">'+act+'</span><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 5 · ADX "+A.adx.toFixed(1)+warn+"</span>"+
+$("vd").innerHTML='<span class="k">'+sym+tfl+" · "+bars.length+" bar · harga terakhir "+F(last)+'</span><span class="big '+bc+'">'+(act!=="TUNGGU"?act+" · "+str:(watch||"TUNGGU"))+'</span><div class="meter" aria-hidden="true"><i style="'+bar+'"></i><u></u></div><span class="d"><b>Tren '+trend.toLowerCase()+"</b> · skor "+(sc>0?"+":"")+sc+" dari 100 · ADX "+A.adx.toFixed(1)+" · RSI "+RS.toFixed(0)+warn+"</span>"+patLine+
 (lv?'<div class="lvs"><div><small>ENTRY</small><b>'+F(lv.entry)+'</b></div><div><small>STOP LOSS</small><b class="down">'+F(lv.sl)+'</b></div><div><small>TP1 (1:1,5)</small><b class="up">'+F(lv.tp1)+'</b></div><div><small>TP2 (1:3)</small><b class="up">'+F(lv.tp2)+"</b></div></div>":"")+'<span class="d">'+how+"</span>";
-$("sg").innerHTML=rows.map(r=>{const k=r[2]>0?"up":r[2]<0?"down":"flat";return'<div class="sig"><span class="n">'+r[0]+'</span><span class="t">'+r[1]+'</span><span class="pill '+k+'">'+(r[2]>0?"NAIK":r[2]<0?"TURUN":"NETRAL")+"</span></div>"}).join("");
-draw(mf,ms,S,lv,F)}
-function draw(mf,ms,S,lv,F){const V=Math.min(bars.length,100),s0=bars.length-V,W=800,H=360,pr=76,pt=10,pb=22,pw=W-pr-4,vis=bars.slice(s0);
+$("pt").innerHTML=found.length?found.map(x=>{const lab=x.s>=3?"KUAT":x.s>=2?"SEDANG":"LEMAH",when=x.age===0?(live?"Bar terakhir yang sudah tutup, belum terkonfirmasi.":"Bar terakhir, belum terkonfirmasi."):x.age+" bar lalu, "+(x.conf?"sudah terkonfirmasi.":"gagal konfirmasi.");
+return'<div class="sig"><span class="n">'+esc(x.n)+" · "+(x.d>0?"Bullish":"Bearish")+'</span><span class="t">'+when+'</span><span class="pill '+(x.d>0?"up":"down")+'">'+lab+"</span></div>"}).join(""):'<span class="d">Belum ada pola candle di 3 bar terakhir yang sudah tutup.</span>';
+$("sg").innerHTML=rows.map(r=>{const k=r[2]>.2?"up":r[2]<-.2?"down":"flat";return'<div class="sig"><span class="n">'+r[0]+'</span><span class="t">'+esc(r[1])+" · bobot "+r[3]+'</span><span class="pill '+k+'">'+(r[2]>.2?"NAIK":r[2]<-.2?"TURUN":"NETRAL")+"</span></div>"}).join("");
+draw(mf,ms,S,lv,F,mk)}
+function draw(mf,ms,S,lv,F,mk){const V=Math.min(bars.length,100),s0=bars.length-V,W=800,H=360,pr=76,pt=10,pb=22,pw=W-pr-4,vis=bars.slice(s0);
 const vals=[];vis.forEach(b=>vals.push(b.h,b.l));for(let i=s0;i<bars.length;i++){if(mf[i]!=null)vals.push(mf[i]);if(ms[i]!=null)vals.push(ms[i])}
 if(lv)vals.push(lv.sl,lv.tp2,lv.entry);
-let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.04||1e-6;lo-=pd;hi+=pd;
+let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.08||1e-6;lo-=pd;hi+=pd;
 const X=i=>4+(i+.5)*pw/V,Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),bw=Math.max(2,pw/V*.66);let s="";
 for(let i=0;i<5;i++){const y=pt+i*(H-pt-pb)/4;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--ln)"/><text x="'+(W-pr+4)+'" y="'+(y+3)+'">'+F(hi-(hi-lo)*i/4)+"</text>"}
 if(vis[0].t>1e9)for(let i=0;i<V;i+=Math.ceil(V/4))s+='<text x="'+X(i)+'" y="'+(H-6)+'">'+fmtT(vis[i].t)+"</text>";
@@ -171,10 +258,13 @@ s+='<g'+(i==V-1?' class="lv"':"")+'><line x1="'+x+'" x2="'+x+'" y1="'+Y(b.h).toF
 const path=(a,col)=>{let d="";for(let i=s0;i<bars.length;i++)if(a[i]!=null)d+=(d&&a[i-1]!=null&&i>s0?"L":"M")+X(i-s0).toFixed(1)+" "+Y(a[i]).toFixed(1);return'<path d="'+d+'" stroke="'+col+'" stroke-width="1.6" fill="none"/>'};
 s+=path(ms,"var(--m2)")+path(mf,"var(--m1)");
 S.slice(s0).forEach((q,i)=>s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(q.s).toFixed(1)+'" r="1.5" fill="'+(q.bull?"var(--up)":"var(--down)")+'" opacity=".7"/>');
+mk.forEach(m=>{const j=m.i-s0;if(j<0)return;const b=bars[m.i],x=X(j),col=m.d>0?"var(--up)":"var(--down)",y=m.d>0?Y(b.l)+8:Y(b.h)-8;
+const t=m.d>0?x+","+(y-4)+" "+(x-4)+","+(y+3)+" "+(x+4)+","+(y+3):x+","+(y+4)+" "+(x-4)+","+(y-3)+" "+(x+4)+","+(y-3);
+s+='<polygon points="'+t+'" fill="'+col+'"/><text x="'+x.toFixed(1)+'" y="'+(m.d>0?y+13:y-6)+'" text-anchor="middle" style="fill:'+col+';font-size:9px;font-weight:700">'+m.k+"</text>"});
 const hl=(v,col,lab,dash)=>'<line x1="0" x2="'+(W-pr)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="'+col+'" stroke-width="1.4"'+(dash?' stroke-dasharray="6 4"':"")+'/><text x="'+(W-pr+4)+'" y="'+(Y(v)-3).toFixed(1)+'" style="fill:'+col+';font-weight:700">'+lab+" "+F(v)+"</text>";
 if(lv)s+=hl(lv.sl,"var(--down)","SL",1)+hl(lv.tp1,"var(--up)","TP1",1)+hl(lv.tp2,"var(--up)","TP2",1)+hl(lv.entry,"var(--ac)","IN",0);
 const lc=bars[bars.length-1].c;s+='<line x1="0" x2="'+(W-pr)+'" y1="'+Y(lc).toFixed(1)+'" y2="'+Y(lc).toFixed(1)+'" stroke="var(--fg)" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/><rect x="'+(W-pr+1)+'" y="'+(Y(lc)-8).toFixed(1)+'" width="'+(pr-2)+'" height="16" rx="3" fill="var(--fg)"/><text x="'+(W-pr+5)+'" y="'+(Y(lc)+4).toFixed(1)+'" style="fill:var(--bg);font-weight:700">'+F(lc)+"</text>";
-$("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, SAR, entry, stop loss dan take profit">'+s+"</svg>"}
+$("ch").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Grafik candlestick dengan MA, SAR, pola candle, entry, stop loss dan take profit">'+s+"</svg>"}
 function notify(title,body,k){logs.unshift({k,title,body,t:new Date().toLocaleTimeString("id-ID")});logs=logs.slice(0,15);
 $("lg").innerHTML=logs.map(l=>'<div><b class="'+l.k+'">'+l.title+'</b> <span class="d">'+l.t+"</span><br>"+esc(l.body)+"</div>").join("");
 const bn=$("bn");bn.className=k;bn.innerHTML="<b>"+title+"</b>"+esc(body);bn.hidden=false;clearTimeout(bnT);bnT=setTimeout(()=>bn.hidden=true,20000);
@@ -196,11 +286,11 @@ b=mcpBars(res);if(!b.length)throw new Error("Respons kosong atau formatnya tidak
 else{const key=$("key").value.trim();if(!key)throw new Error("Isi API key Twelve Data dulu");try{localStorage.setItem("tdkey",key)}catch(e){}
 const sy=raw.includes("/")?raw:raw.length===6?raw.slice(0,3)+"/"+raw.slice(3):raw;const j=await getJ("https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(sy)+"&interval="+tf[1]+"&outputsize="+n+"&apikey="+encodeURIComponent(key));
 if(!j.values)throw new Error(j.message||"Data tidak diterima");b=j.values.map(v=>({t:Date.parse(v.datetime.replace(" ","T")+"Z"),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}
-if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);st.textContent=raw+" "+$("tf").value+", "+b.length+" bar, diperbarui "+new Date().toLocaleTimeString("id-ID")+". Bar terakhir masih berjalan."}
+if(b.length<30)throw new Error("Data hanya "+b.length+" bar");bars=b;run(true);st.textContent=raw+" "+$("tf").value+", "+b.length+" bar, diperbarui "+new Date().toLocaleTimeString("id-ID")+". Bar terakhir masih berjalan, pola dibaca dari bar yang sudah tutup."}
 catch(e){const cd=e&&e.code;st.textContent="Gagal: "+(cd==="server_not_connected"||cd==="selection_required"?"Twelve Data belum tersambung. Tambahkan di Settings > Connectors di claude.ai.":cd==="needs_reauth"?"Sambungan Twelve Data kedaluwarsa. Sambungkan ulang di Settings > Connectors.":cd==="approval_required"||cd==="consent_required"||cd==="not_in_manifest"?"Izin Twelve Data belum diberikan. Tekan tombol lagi dan pilih Izinkan.":cd==="rate_limited"||cd==="server_unavailable"||cd==="upstream_error"?(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))?"Izin konektor Twelve Data untuk halaman ini belum dikonfirmasi. Tekan Atur izin konektor (atau menu titik tiga > Permissions), izinkan, lalu coba lagi.":"Twelve Data sedang sibuk atau kena batas permintaan ("+cd+"). "+String(e.message||"").slice(0,140)):(e.message||e));if(["server_not_connected","selection_required","needs_reauth","approval_required","consent_required","not_in_manifest","blocked_by_policy"].includes(cd)||(cd==="upstream_error"&&/confirmed|consent/i.test(String(e.message))))$("au").checked=false,setAuto();if(String(e.message).includes("API key"))$("au").checked=false,setAuto()}
 busy=false;$("fe").disabled=false}
 function setAuto(){clearInterval(timer);timer=null;if($("au").checked&&$("src").value!=="man")timer=setInterval(()=>{if(!document.hidden)fetchLive()},+$("iv").value*1000)}
-function reset(){active=null;lastV=null}
+function reset(){active=null;lastV=null;lastP=null}
 function setSrc(){const m=$("src").value==="man";$("mb").hidden=!m;$("lvb").hidden=m;$("kb").hidden=$("src").value!=="td";$("go").hidden=!m;$("sym").value=$("src").value==="bin"?"BTCUSDT":"EUR/USD";$("au").checked=false;setAuto();reset();
 $("st").textContent=m?"Mode manual tidak butuh internet.":"Tekan Ambil harga langsung. Aktifkan notifikasi supaya sinyal berbunyi."}
 $("src").onchange=setSrc;["sym","tf","md"].forEach(i=>$(i).addEventListener("change",reset));
